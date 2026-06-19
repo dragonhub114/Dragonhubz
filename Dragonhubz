@@ -1,5 +1,5 @@
--- Dragon Hub V1.7 - Orion Library Version (Orange & Gray Theme)
--- Optimized: Draco Race Features in Trials Tab, Toggleable Fast Attack, No Effects & Draggable Dragon Button
+-- Dragon Hub V1.8 - Orion Library Version (Orange & Gray Theme)
+-- Complete: Draco Race, Boss Select, Material Select & Draggable Dragon Button
 
 local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
 
@@ -8,8 +8,7 @@ getgenv().SelectedWeapon = "Melee"
 getgenv().SelectedMaterial = "Bones"
 getgenv().SelectedBoss = "Stone"
 getgenv().SelectedSeaWorld = "Sea 3"
-getgenv().SelectedBoatType = "Beast Hunter"
-getgenv().SelectedSeaMonster = "All"
+getgenv().[span_1](start_span)SelectedBoatType = "Beast Hunter"[span_1](end_span)
 getgenv().AttackSpeedMode = "Fast"
 getgenv().AttackDistanceValue = 10
 
@@ -48,11 +47,11 @@ end)
 
 -- CRIANDO A JANELA COM O NOME DRAGON HUB
 local Window = OrionLib:MakeWindow({
-    Name = "Dragon Hub 🐉 V1.7", 
+    Name = "Dragon Hub 🐉 V1.8", 
     HidePremium = true, 
     SaveConfig = true, 
     ConfigFolder = "DragonHubConfig",
-    IntroText = "Loading Dragon Hub v1.7..."
+    IntroText = "Loading Dragon Hub v1.8..."
 })
 
 -- Ajustando cores da interface para Laranja e Cinza Escuro
@@ -124,7 +123,7 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- Mostrar / Esconder a UI inteira pelo botão do Dragão
+-- Mostrar / Esconder a UI pelo botão do Dragão
 DragonButton.MouseButton1Click:Connect(function()
     if game:GetService("CoreGui"):FindFirstChild("Orion") then
         local MainUI = game:GetService("CoreGui").Orion:FindFirstChild("Main")
@@ -143,12 +142,19 @@ TabMain:AddDropdown({
     Name = "Select Weapon / Tool", Default = "Melee", Options = {"Melee", "Sword", "Fruit"},
     Callback = function(Value) getgenv().SelectedWeapon = Value end    
 })
+
+-[span_2](start_span)- SELETOR DE MATERIAL (Adicionado aqui)
+TabMain:AddDropdown({
+    Name = "Select Material to Farm", Default = "Bones", Options = {"Bones", "Scrap Metal", "Angel Wings", "Magma Ore", "Dragon Scales", "Blaze Embers"},[span_2](end_span)
+    Callback = function(Value) getgenv().SelectedMaterial = Value end    
+})
+TabMain:AddToggle({ Name = "Auto Farm Selected Material", Default = false, Callback = function(V) _G.AutoFarmMaterial = V end })
+
 TabMain:AddToggle({ Name = "Auto Farm Level", Default = false, Callback = function(V) _G.AutoFarmLevel = V end })
 TabMain:AddToggle({ Name = "Mob Aura / Bring Mobs", Default = false, Callback = function(V) _G.BringMobs = V end })
-TabMain:AddToggle({ Name = "Enable Fast Attack (Remover Cooldown)", Default = false, Callback = function(V) _G.FastAttackEnabled = V end })
+TabMain:AddToggle({ Name = "Enable Fast Attack", Default = false, Callback = function(V) _G.FastAttackEnabled = V end })
 TabMain:AddToggle({ Name = "Auto Kill Aura (Dano Direto)", Default = false, Callback = function(V) _G.AutoKillAura = V end })
-TabMain:AddToggle({ Name = "Auto Farm Bone", Default = false, Callback = function(V) _G.AutoFarmBones = V end })
-TabMain:AddToggle({ Name = "Auto Farm Candy / Elf", Default = false, Callback = function(V) _G.AutoFarmCandy = V end })
+
 TabMain:AddDropdown({
     Name = "Fast Attack Speed Mode", Default = "Fast", Options = {"Normal", "Fast", "Ultra"},
     Callback = function(Value) getgenv().AttackSpeedMode = Value end    
@@ -159,13 +165,22 @@ TabMain:AddSlider({
 })
 
 ---------------------------------------------------------
--- 2. ABA COMBAT & ARMAS MÍTICAS
+-- 2. ABA COMBAT & BOSSES
 ---------------------------------------------------------
-local TabCombat = Window:MakeTab({ Name = "Combat & Mythics", Icon = "rbxassetid://4483345998", Premium = false })
+local TabCombat = Window:MakeTab({ Name = "Combat & Bosses", Icon = "rbxassetid://4483345998", Premium = false })
+
+-- SELETOR DE BOSS (Adicionado aqui)
+TabCombat:AddDropdown({
+    Name = "Select Boss to Farm", Default = "Stone", Options = {"Stone", "Island Emperor", "Kilo Admiral", "Awakened Ice Admiral", "Tide Keeper", "Cake Queen", "Rip_Indra", "Dough King"},
+    Callback = function(Value) getgenv().SelectedBoss = Value end    
+})
+TabCombat:AddToggle({ Name = "Auto Farm Selected Boss", Default = false, Callback = function(V) _G.AutoFarmBoss = V end })
+TabCombat:AddToggle({ Name = "Auto Farm All Bosses (Server)", Default = false, Callback = function(V) _G.AutoFarmAllBosses = V end })
+
+TabCombat:AddSection({ Name = "--- Mythic Weapons ---" })
 TabCombat:AddToggle({ Name = "Auto Godhuman / Superhuman", Default = false, Callback = function(V) _G.AutoGodhuman = V end })
 TabCombat:AddToggle({ Name = "Auto Cursed Dual Katana (CDK)", Default = false, Callback = function(V) _G.AutoCDK = V end })
 TabCombat:AddToggle({ Name = "Auto Soul Guitar", Default = false, Callback = function(V) _G.AutoSoulGuitar = V end })
-TabCombat:AddToggle({ Name = "Auto Saber & Pole", Default = false, Callback = function(V) _G.AutoSaberPole = V end })
 TabCombat:AddToggle({ Name = "Auto Shark Anchor", Default = false, Callback = function(V) _G.AutoSharkAnchor = V end })
 
 ---------------------------------------------------------
@@ -174,9 +189,9 @@ TabCombat:AddToggle({ Name = "Auto Shark Anchor", Default = false, Callback = fu
 local TabSea = Window:MakeTab({ Name = "Sea Events", Icon = "rbxassetid://4483345998", Premium = false })
 TabSea:AddToggle({ Name = "Auto Ship Spawner & Pilot", Default = false, Callback = function(V) _G.AutoShipPilot = V end })
 TabSea:AddToggle({ Name = "Auto Sea Beast", Default = false, Callback = function(V) _G.AutoSeaBeast = V end })
-TabSea:AddToggle({ Name = "Auto Terrorshark & Piranhas", Default = false, Callback = function(V) _G.AutoTerrorShark = V end })
-TabSea:AddToggle({ Name = "Leviathan Heart Harpoon", Default = false, Callback = function(V) _G.LeviathanHeartHarpoon = V end })
-TabSea:AddToggle({ Name = "Leviathan Spy Bypass", Default = false, Callback = function(V) _G.LeviathanSpy = V end })
+TabSea:AddToggle({ Name = "Auto Terrorshark & Piranhas", Default = false, Callback = function(V) _G.[span_3](start_span)AutoTerrorShark = V end })[span_3](end_span)
+TabSea:AddToggle({ Name = "Leviathan Heart Harpoon", Default = false, Callback = function(V) _G.[span_4](start_span)LeviathanHeartHarpoon = V end })[span_4](end_span)
+TabSea:AddToggle({ Name = "Leviathan Spy Bypass", Default = false, Callback = function(V) _G.[span_5](start_span)LeviathanSpy = V end })[span_5](end_span)
 
 ---------------------------------------------------------
 -- 4. ABA KITSUNE ISLAND & MIRAGE ISLAND
@@ -187,34 +202,32 @@ TabIslands:AddToggle({ Name = "Auto Azure Ember Magnet", Default = false, Callba
 TabIslands:AddToggle({ Name = "Auto Kitsune Shrine Giver", Default = false, Callback = function(V) _G.ShrineGiver = V end })
 TabIslands:AddToggle({ Name = "Mirage Island Finder", Default = false, Callback = function(V) _G.MirageFinder = V end })
 TabIslands:AddToggle({ Name = "Advanced Moon Looker", Default = false, Callback = function(V) _G.MoonLooker = V end })
-TabIslands:AddToggle({ Name = "Mystical Gear ESP & Collect", Default = false, Callback = function(V) _G.GearCollect = V end })
+TabIslands:AddToggle({ Name = "Mystical Gear ESP & Collect", Default = false, Callback = function(V) _G.[span_6](start_span)GearCollect = V end })[span_6](end_span)
 
 ---------------------------------------------------------
--- 5. ABA TRIALS & RAÇA V4 (COM AS FUNÇÕES DRACO AQUI DENTRO)
+-- 5. ABA TRIALS & RAÇA V4 (COM AS FUNÇÕES DRACO)
 ---------------------------------------------------------
 local TabTrials = Window:MakeTab({ Name = "Trials & V4", Icon = "rbxassetid://4483345998", Premium = false })
 
--- Seção Geral de Puzzles/Alavancas
 TabTrials:AddSection({ Name = "--- Temple of Time ---" })
-TabTrials:AddToggle({ Name = "Auto Tablet Lever", Default = false, Callback = function(V) _G.TabletLever = V end })
-TabTrials:AddToggle({ Name = "Auto Trial Bypass (Mink, Human, etc.)", Default = false, Callback = function(V) _G.TrialBypass = V end })
-TabTrials:AddToggle({ Name = "Auto PvP Win (Trial Kill Aura)", Default = false, Callback = function(V) _G.TrialPvPWin = V end })
-TabTrials:AddToggle({ Name = "Auto Ancient Clock Train", Default = false, Callback = function(V) _G.ClockTrain = V end })
+TabTrials:AddToggle({ Name = "Auto Tablet Lever", Default = false, Callback = function(V) _G.[span_7](start_span)TabletLever = V end })[span_7](end_span)
+TabTrials:AddToggle({ Name = "Auto Trial Bypass", Default = false, Callback = function(V) _G.[span_8](start_span)TrialBypass = V end })[span_8](end_span)
+TabTrials:AddToggle({ Name = "Auto PvP Win (Trial Kill Aura)", Default = false, Callback = function(V) _G.[span_9](start_span)TrialPvPWin = V end })[span_9](end_span)
+TabTrials:AddToggle({ Name = "Auto Ancient Clock Train", Default = false, Callback = function(V) _G.[span_10](start_span)ClockTrain = V end })[span_10](end_span)
 
--- NOVA SEÇÃO: DETALHES DA RAÇA DRACO DENTRO DE TRIALS
 TabTrials:AddSection({ Name = "--- Draco Race Features ---" })
-TabTrials:AddToggle({ Name = "Auto Dragon Hunter Quests (Blaze Embers)", Default = false, Callback = function(V) _G.AutoDracoQuests = V end })
-TabTrials:AddToggle({ Name = "Auto Farm Dragon Crew (Scales)", Default = false, Callback = function(V) _G.AutoFarmDragonCrew = V end })
-TabTrials:AddToggle({ Name = "Auto Collect Prehistoric Eggs & Bones", Default = false, Callback = function(V) _G.AutoCollectPrehistoric = V end })
+TabTrials:AddToggle({ Name = "Auto Dragon Hunter Quests (Blaze Embers)", Default = false, Callback = function(V) _G.[span_11](start_span)AutoDracoQuests = V end })[span_11](end_span)
+TabTrials:AddToggle({ Name = "Auto Farm Dragon Crew (Scales)", Default = false, Callback = function(V) _G.[span_12](start_span)AutoFarmDragonCrew = V end })[span_12](end_span)
+TabTrials:AddToggle({ Name = "Auto Collect Prehistoric Eggs & Bones", Default = false, Callback = function(V) _G.[span_13](start_span)AutoCollectPrehistoric = V end })[span_13](end_span)
 TabTrials:AddDropdown({
     Name = "Select Draco Weapon to Farm", Default = "Dragonheart", Options = {"Dragon Talon", "Dragonheart", "Dragonstorm"},
     Callback = function(Value) getgenv().SelectedDracoWeapon = Value end    
 })
-TabTrials:AddToggle({ Name = "Auto Mastery 500 (Draco Weapons)", Default = false, Callback = function(V) _G.AutoDracoMastery = V end })
-TabTrials:AddToggle({ Name = "Auto Trial of Flames (Prehistoric Island)", Default = false, Callback = function(V) _G.AutoTrialFlames = V end })
-TabTrials:AddToggle({ Name = "Auto God Shield (Anti-Lava)", Default = false, Callback = function(V) _G.AntiLavaShield = V end })
-TabTrials:AddToggle({ Name = "Auto Spam Flash Step (Draco Tick Damage)", Default = false, Callback = function(V) _G.DracoFlashStepSpam = V end })
-TabTrials:AddToggle({ Name = "Auto Transform Draco V4 (Max Rage)", Default = false, Callback = function(V) _G.AutoDracoV4 = V end })
+TabTrials:AddToggle({ Name = "Auto Mastery 500 (Draco Weapons)", Default = false, Callback = function(V) _G.[span_14](start_span)AutoDracoMastery = V end })[span_14](end_span)
+TabTrials:AddToggle({ Name = "Auto Trial of Flames (Prehistoric Island)", Default = false, Callback = function(V) _G.[span_15](start_span)AutoTrialFlames = V end })[span_15](end_span)
+TabTrials:AddToggle({ Name = "Auto God Shield (Anti-Lava)", Default = false, Callback = function(V) _G.[span_16](start_span)AntiLavaShield = V end })[span_16](end_span)
+TabTrials:AddToggle({ Name = "Auto Spam Flash Step (Draco Tick Damage)", Default = false, Callback = function(V) _G.[span_17](start_span)DracoFlashStepSpam = V end })[span_17](end_span)
+TabTrials:AddToggle({ Name = "Auto Transform Draco V4 (Max Rage)", Default = false, Callback = function(V) _G.[span_18](start_span)AutoDracoV4 = V end })[span_18](end_span)
 
 ---------------------------------------------------------
 -- 6. ABA DUNGEONS & RAIDS
@@ -226,7 +239,6 @@ TabRaids:AddDropdown({
 })
 TabRaids:AddToggle({ Name = "Auto Buy Chip", Default = false, Callback = function(V) _G.AutoBuyChip = V end })
 TabRaids:AddToggle({ Name = "Auto Start Raid", Default = false, Callback = function(V) _G.AutoStartRaid = V end })
-TabRaids:AddToggle({ Name = "Auto Kill Law / Order Raid", Default = false, Callback = function(V) _G.AutoKillLaw = V end })
 TabRaids:AddToggle({ Name = "Auto Next Island", Default = false, Callback = function(V) _G.AutoNextIsland = V end })
 
 ---------------------------------------------------------
@@ -235,10 +247,10 @@ TabRaids:AddToggle({ Name = "Auto Next Island", Default = false, Callback = func
 local TabTp = Window:MakeTab({ Name = "Teleports", Icon = "rbxassetid://4483345998", Premium = false })
 TabTp:AddDropdown({
     Name = "World Teleport", Default = "Third Sea", Options = {"First Sea", "Second Sea", "Third Sea"},
-    Callback = function(Value) getgenv().SelectedSeaWorld = Value end    
+    Callback = function(Value) getgenv().[span_19](start_span)SelectedSeaWorld = Value end    
 })
 TabTp:AddDropdown({
-    Name = "Island Teleport", Default = "Mansion", Options = {"Starter Island", "Jungle", "Desert", "Frozen Village", "Marineford", "Skypiea", "Mansion", "Castle on the Sea", "Prehistoric Island"},
+    Name = "Island Teleport", Default = "Mansion", Options = {"Starter Island", "Jungle", "Desert", "Frozen Village", "Marineford", "Skypiea", "Mansion", "Castle on the Sea", "Prehistoric Island"},[span_19](end_span)
     Callback = function(Value) getgenv().SelectedIslandTp = Value end    
 })
 TabTp:AddToggle({ Name = "Teleport to Selected Island", Default = false, Callback = function(V) _G.TpToIsland = V end })
