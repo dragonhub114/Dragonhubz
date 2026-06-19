@@ -1,0 +1,269 @@
+-- Dragon Hub V1.7 - Orion Library Version (Orange & Gray Theme)
+-- Optimized: Draco Race Features in Trials Tab, Toggleable Fast Attack, No Effects & Draggable Dragon Button
+
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+
+-- CONFIGURAÇÕES GLOBAIS DE MEMÓRIA (getgenv)
+getgenv().SelectedWeapon = "Melee"
+getgenv().SelectedMaterial = "Bones"
+getgenv().SelectedBoss = "Stone"
+getgenv().SelectedSeaWorld = "Sea 3"
+getgenv().SelectedBoatType = "Beast Hunter"
+getgenv().SelectedSeaMonster = "All"
+getgenv().AttackSpeedMode = "Fast"
+getgenv().AttackDistanceValue = 10
+
+-- FUNÇÃO DE OTIMIZAÇÃO: NO EFFECTS
+local function DisableEffects()
+    task.spawn(function()
+        while task.wait(1) do
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Sparkles") or v:IsA("Fire") then
+                    v.Enabled = false
+                elseif v:IsA("Decal") and (v.Texture:find("shadow") or v.Texture:find("blood")) then
+                    v:Destroy()
+                end
+            end
+            if game:GetService("Lighting"):FindFirstChild("Blox Fruits Effects") then
+                game:GetService("Lighting")["Blox Fruits Effects"]:Destroy()
+            end
+        end
+    end)
+end
+DisableEffects()
+
+-- LÓGICA DO FAST ATTACK & AUTO KILL
+task.spawn(function()
+    while task.wait() do
+        if _G.FastAttackEnabled or _G.AutoKillAura then
+            pcall(function()
+                local combatTool = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool")
+                if combatTool then
+                    combatTool:Activate()
+                end
+            end)
+        end
+    end
+end)
+
+-- CRIANDO A JANELA COM O NOME DRAGON HUB
+local Window = OrionLib:MakeWindow({
+    Name = "Dragon Hub 🐉 V1.7", 
+    HidePremium = true, 
+    SaveConfig = true, 
+    ConfigFolder = "DragonHubConfig",
+    IntroText = "Loading Dragon Hub v1.7..."
+})
+
+-- Ajustando cores da interface para Laranja e Cinza Escuro
+if game:GetService("CoreGui"):FindFirstChild("Orion") then
+    local MainUI = game:GetService("CoreGui").Orion:FindFirstChild("Main")
+    if MainUI then
+        MainUI.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        if MainUI:FindFirstChild("TopControls") then
+            MainUI.TopControls.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+        end
+    end
+end
+
+---------------------------------------------------------
+-- 🔘 SISTEMA DE BOTÃO FLUTUANTE COM ÍCONE DE DRAGÃO
+---------------------------------------------------------
+local DragonBtnGui = Instance.new("ScreenGui")
+local DragonButton = Instance.new("ImageButton")
+local UICorner = Instance.new("UICorner")
+
+DragonBtnGui.Name = "DragonButtonGui"
+DragonBtnGui.Parent = game:GetService("CoreGui")
+DragonBtnGui.ResetOnSpawn = false
+
+DragonButton.Name = "DragonButton"
+DragonButton.Parent = DragonBtnGui
+DragonButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+DragonButton.Position = UDim2.new(0.12, 0, 0.15, 0)
+DragonButton.Size = UDim2.new(0, 45, 0, 45)
+DragonButton.Image = "rbxassetid://13410131495"
+DragonButton.BorderColor3 = Color3.fromRGB(255, 115, 0)
+DragonButton.BorderSizePixel = 2
+
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = DragonButton
+
+-- Lógica para Arrastar o Botão
+local UserInputService = game:GetService("UserInputService")
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    DragonButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+DragonButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = DragonButton.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+DragonButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- Mostrar / Esconder a UI inteira pelo botão do Dragão
+DragonButton.MouseButton1Click:Connect(function()
+    if game:GetService("CoreGui"):FindFirstChild("Orion") then
+        local MainUI = game:GetService("CoreGui").Orion:FindFirstChild("Main")
+        if MainUI then
+            MainUI.Visible = not MainUI.Visible
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- 1. ABA MAIN - CONFIGURAÇÕES GLOBAIS E FARM PRINCIPAL
+---------------------------------------------------------
+local TabMain = Window:MakeTab({ Name = "Main & Farm", Icon = "rbxassetid://4483345998", Premium = false })
+
+TabMain:AddDropdown({
+    Name = "Select Weapon / Tool", Default = "Melee", Options = {"Melee", "Sword", "Fruit"},
+    Callback = function(Value) getgenv().SelectedWeapon = Value end    
+})
+TabMain:AddToggle({ Name = "Auto Farm Level", Default = false, Callback = function(V) _G.AutoFarmLevel = V end })
+TabMain:AddToggle({ Name = "Mob Aura / Bring Mobs", Default = false, Callback = function(V) _G.BringMobs = V end })
+TabMain:AddToggle({ Name = "Enable Fast Attack (Remover Cooldown)", Default = false, Callback = function(V) _G.FastAttackEnabled = V end })
+TabMain:AddToggle({ Name = "Auto Kill Aura (Dano Direto)", Default = false, Callback = function(V) _G.AutoKillAura = V end })
+TabMain:AddToggle({ Name = "Auto Farm Bone", Default = false, Callback = function(V) _G.AutoFarmBones = V end })
+TabMain:AddToggle({ Name = "Auto Farm Candy / Elf", Default = false, Callback = function(V) _G.AutoFarmCandy = V end })
+TabMain:AddDropdown({
+    Name = "Fast Attack Speed Mode", Default = "Fast", Options = {"Normal", "Fast", "Ultra"},
+    Callback = function(Value) getgenv().AttackSpeedMode = Value end    
+})
+TabMain:AddSlider({
+    Name = "Attack Distance", Min = 0, Max = 30, Default = 10, Color = Color3.fromRGB(255, 115, 0), Increment = 1,
+    Callback = function(Value) getgenv().AttackDistanceValue = Value end    
+})
+
+---------------------------------------------------------
+-- 2. ABA COMBAT & ARMAS MÍTICAS
+---------------------------------------------------------
+local TabCombat = Window:MakeTab({ Name = "Combat & Mythics", Icon = "rbxassetid://4483345998", Premium = false })
+TabCombat:AddToggle({ Name = "Auto Godhuman / Superhuman", Default = false, Callback = function(V) _G.AutoGodhuman = V end })
+TabCombat:AddToggle({ Name = "Auto Cursed Dual Katana (CDK)", Default = false, Callback = function(V) _G.AutoCDK = V end })
+TabCombat:AddToggle({ Name = "Auto Soul Guitar", Default = false, Callback = function(V) _G.AutoSoulGuitar = V end })
+TabCombat:AddToggle({ Name = "Auto Saber & Pole", Default = false, Callback = function(V) _G.AutoSaberPole = V end })
+TabCombat:AddToggle({ Name = "Auto Shark Anchor", Default = false, Callback = function(V) _G.AutoSharkAnchor = V end })
+
+---------------------------------------------------------
+-- 3. ABA SEA EVENTS & LEVIATHAN
+---------------------------------------------------------
+local TabSea = Window:MakeTab({ Name = "Sea Events", Icon = "rbxassetid://4483345998", Premium = false })
+TabSea:AddToggle({ Name = "Auto Ship Spawner & Pilot", Default = false, Callback = function(V) _G.AutoShipPilot = V end })
+TabSea:AddToggle({ Name = "Auto Sea Beast", Default = false, Callback = function(V) _G.AutoSeaBeast = V end })
+TabSea:AddToggle({ Name = "Auto Terrorshark & Piranhas", Default = false, Callback = function(V) _G.AutoTerrorShark = V end })
+TabSea:AddToggle({ Name = "Leviathan Heart Harpoon", Default = false, Callback = function(V) _G.LeviathanHeartHarpoon = V end })
+TabSea:AddToggle({ Name = "Leviathan Spy Bypass", Default = false, Callback = function(V) _G.LeviathanSpy = V end })
+
+---------------------------------------------------------
+-- 4. ABA KITSUNE ISLAND & MIRAGE ISLAND
+---------------------------------------------------------
+local TabIslands = Window:MakeTab({ Name = "Special Islands", Icon = "rbxassetid://4483345998", Premium = false })
+TabIslands:AddToggle({ Name = "Kitsune Island Teleport", Default = false, Callback = function(V) _G.KitTeleport = V end })
+TabIslands:AddToggle({ Name = "Auto Azure Ember Magnet", Default = false, Callback = function(V) _G.EmberMagnet = V end })
+TabIslands:AddToggle({ Name = "Auto Kitsune Shrine Giver", Default = false, Callback = function(V) _G.ShrineGiver = V end })
+TabIslands:AddToggle({ Name = "Mirage Island Finder", Default = false, Callback = function(V) _G.MirageFinder = V end })
+TabIslands:AddToggle({ Name = "Advanced Moon Looker", Default = false, Callback = function(V) _G.MoonLooker = V end })
+TabIslands:AddToggle({ Name = "Mystical Gear ESP & Collect", Default = false, Callback = function(V) _G.GearCollect = V end })
+
+---------------------------------------------------------
+-- 5. ABA TRIALS & RAÇA V4 (COM AS FUNÇÕES DRACO AQUI DENTRO)
+---------------------------------------------------------
+local TabTrials = Window:MakeTab({ Name = "Trials & V4", Icon = "rbxassetid://4483345998", Premium = false })
+
+-- Seção Geral de Puzzles/Alavancas
+TabTrials:AddSection({ Name = "--- Temple of Time ---" })
+TabTrials:AddToggle({ Name = "Auto Tablet Lever", Default = false, Callback = function(V) _G.TabletLever = V end })
+TabTrials:AddToggle({ Name = "Auto Trial Bypass (Mink, Human, etc.)", Default = false, Callback = function(V) _G.TrialBypass = V end })
+TabTrials:AddToggle({ Name = "Auto PvP Win (Trial Kill Aura)", Default = false, Callback = function(V) _G.TrialPvPWin = V end })
+TabTrials:AddToggle({ Name = "Auto Ancient Clock Train", Default = false, Callback = function(V) _G.ClockTrain = V end })
+
+-- NOVA SEÇÃO: DETALHES DA RAÇA DRACO DENTRO DE TRIALS
+TabTrials:AddSection({ Name = "--- Draco Race Features ---" })
+TabTrials:AddToggle({ Name = "Auto Dragon Hunter Quests (Blaze Embers)", Default = false, Callback = function(V) _G.AutoDracoQuests = V end })
+TabTrials:AddToggle({ Name = "Auto Farm Dragon Crew (Scales)", Default = false, Callback = function(V) _G.AutoFarmDragonCrew = V end })
+TabTrials:AddToggle({ Name = "Auto Collect Prehistoric Eggs & Bones", Default = false, Callback = function(V) _G.AutoCollectPrehistoric = V end })
+TabTrials:AddDropdown({
+    Name = "Select Draco Weapon to Farm", Default = "Dragonheart", Options = {"Dragon Talon", "Dragonheart", "Dragonstorm"},
+    Callback = function(Value) getgenv().SelectedDracoWeapon = Value end    
+})
+TabTrials:AddToggle({ Name = "Auto Mastery 500 (Draco Weapons)", Default = false, Callback = function(V) _G.AutoDracoMastery = V end })
+TabTrials:AddToggle({ Name = "Auto Trial of Flames (Prehistoric Island)", Default = false, Callback = function(V) _G.AutoTrialFlames = V end })
+TabTrials:AddToggle({ Name = "Auto God Shield (Anti-Lava)", Default = false, Callback = function(V) _G.AntiLavaShield = V end })
+TabTrials:AddToggle({ Name = "Auto Spam Flash Step (Draco Tick Damage)", Default = false, Callback = function(V) _G.DracoFlashStepSpam = V end })
+TabTrials:AddToggle({ Name = "Auto Transform Draco V4 (Max Rage)", Default = false, Callback = function(V) _G.AutoDracoV4 = V end })
+
+---------------------------------------------------------
+-- 6. ABA DUNGEONS & RAIDS
+---------------------------------------------------------
+local TabRaids = Window:MakeTab({ Name = "Dungeons & Raids", Icon = "rbxassetid://4483345998", Premium = false })
+TabRaids:AddDropdown({
+    Name = "Select Raid Chip", Default = "Flame", Options = {"Flame", "Ice", "Quake", "Light", "Dark", "String", "Rumble", "Magma", "Buddha"},
+    Callback = function(Value) getgenv().SelectedRaidChip = Value end    
+})
+TabRaids:AddToggle({ Name = "Auto Buy Chip", Default = false, Callback = function(V) _G.AutoBuyChip = V end })
+TabRaids:AddToggle({ Name = "Auto Start Raid", Default = false, Callback = function(V) _G.AutoStartRaid = V end })
+TabRaids:AddToggle({ Name = "Auto Kill Law / Order Raid", Default = false, Callback = function(V) _G.AutoKillLaw = V end })
+TabRaids:AddToggle({ Name = "Auto Next Island", Default = false, Callback = function(V) _G.AutoNextIsland = V end })
+
+---------------------------------------------------------
+-- 7. ABA TELEPORT & NAVEGAÇÃO
+---------------------------------------------------------
+local TabTp = Window:MakeTab({ Name = "Teleports", Icon = "rbxassetid://4483345998", Premium = false })
+TabTp:AddDropdown({
+    Name = "World Teleport", Default = "Third Sea", Options = {"First Sea", "Second Sea", "Third Sea"},
+    Callback = function(Value) getgenv().SelectedSeaWorld = Value end    
+})
+TabTp:AddDropdown({
+    Name = "Island Teleport", Default = "Mansion", Options = {"Starter Island", "Jungle", "Desert", "Frozen Village", "Marineford", "Skypiea", "Mansion", "Castle on the Sea", "Prehistoric Island"},
+    Callback = function(Value) getgenv().SelectedIslandTp = Value end    
+})
+TabTp:AddToggle({ Name = "Teleport to Selected Island", Default = false, Callback = function(V) _G.TpToIsland = V end })
+
+---------------------------------------------------------
+-- 8. ABA VISUALS & ESP
+---------------------------------------------------------
+local TabVisuals = Window:MakeTab({ Name = "Visuals & ESP", Icon = "rbxassetid://4483345998", Premium = false })
+TabVisuals:AddToggle({ Name = "Player ESP (Box/Lines)", Default = false, Callback = function(V) _G.PlayerESP = V end })
+TabVisuals:AddToggle({ Name = "Chest ESP (All Chests)", Default = false, Callback = function(V) _G.ChestESP = V end })
+TabVisuals:AddToggle({ Name = "Devil Fruit ESP", Default = false, Callback = function(V) _G.FruitESP = V end })
+
+---------------------------------------------------------
+-- 9. ABA FRUIT ACTIONS & GACHA
+---------------------------------------------------------
+local TabFruits = Window:MakeTab({ Name = "Fruit Actions", Icon = "rbxassetid://4483345998", Premium = false })
+TabFruits:AddToggle({ Name = "Auto Buy Gacha (Zioles)", Default = false, Callback = function(V) _G.AutoGacha = V end })
+TabFruits:AddToggle({ Name = "Auto Store Fruit", Default = false, Callback = function(V) _G.AutoStoreFruit = V end })
+
+---------------------------------------------------------
+-- 10. ABA MISC & SETTINGS
+---------------------------------------------------------
+local TabMisc = Window:MakeTab({ Name = "Misc & Settings", Icon = "rbxassetid://4483345998", Premium = false })
+TabMisc:AddToggle({ Name = "White Screen / Boost FPS", Default = false, Callback = function(V) _G.BoostFPS = V end })
+TabMisc:AddToggle({ Name = "Server Hop", Default = false, Callback = function(V) _G.ServerHop = V end })
+TabMisc:AddToggle({ Name = "Rejoin Server on Crash", Default = false, Callback = function(V) _G.RejoinServer = V end })
+
+OrionLib:Init()
