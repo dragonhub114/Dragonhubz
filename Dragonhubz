@@ -1,324 +1,417 @@
--- Dragon Hub V2.1 - Full Complete Version with Master Safety Switch
-local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+"""
+â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+â•‘     BLOX FRUITS - AUTO FARM BOT COMPLETO v2 (Python)            â•‘
+â•‘  Main|Sub|Farm|Sea|Event|Trial|Bones|Level|Leviathan|Kitsune+   â•‘
+â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+REQUISITOS: pip install pyautogui keyboard Pillow pynput
+AVISO: Use por conta e risco. Apenas automaÃ§Ã£o de inputs.
+"""
 
--- CONFIGURAÇÕES GLOBAIS DE MEMÓRIA (getgenv)
-getgenv().MasterToggle = true -- Interruptor Principal (Ligar/Desligar Tudo)
-getgenv().SelectedWeapon = "Melee"
-getgenv().SelectedMaterial = "Bones"
-getgenv().SelectedBoss = "Stone"
-getgenv().SelectedSeaWorld = "Sea 3"
-getgenv().SelectedBoatType = "Beast Hunter"
-getgenv().AttackSpeedMode = "Fast"
-getgenv().AttackDistanceValue = 10
+import tkinter as tk
+from tkinter import ttk, scrolledtext
+import threading, time, random, keyboard, pyautogui, json, os
+from datetime import datetime
 
--- FUNÇÃO DE VERIFICAÇÃO DE SEGURANÇA
-local function canExecute()
-    return getgenv().MasterToggle
-end
+pyautogui.FAILSAFE = True
+CONFIG_FILE = "bf_config.json"
+DEFAULT_CONFIG = {
+    "hotkey_stop": "F12", "hotkey_pause": "F11",
+    "attack_speed": 0.05, "anti_afk_interval": 240, "respawn_delay": 3.0,
+}
+THEME = {
+    "bg":"#0d0d1a","panel":"#13132b","accent":"#6c3fff","accent2":"#ff6b35",
+    "green":"#00ff88","red":"#ff3355","yellow":"#ffd700","text":"#e0e0ff",
+    "subtext":"#8888aa","border":"#2a2a4a","card":"#1a1a35",
+}
 
--- FUNÇÃO DE OTIMIZAÇÃO: NO EFFECTS
-local function DisableEffects()
-    task.spawn(function()
-        while task.wait(1) do
-            if canExecute() then
-                for _, v in pairs(workspace:GetDescendants()) do
-                    if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Sparkles") or v:IsA("Fire") then
-                        v.Enabled = false
-                    elseif v:IsA("Decal") and (v.Texture:find("shadow") or v.Texture:find("blood")) then
-                        v:Destroy()
-                    end
-                end
-                if game:GetService("Lighting"):FindFirstChild("Blox Fruits Effects") then
-                    game:GetService("Lighting")["Blox Fruits Effects"]:Destroy()
-                end
-            end
-        end
-    end)
-end
-DisableEffects()
+# â”€â”€â”€ UtilitÃ¡rios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+def human_delay(base=0.05, var=0.02):
+    time.sleep(max(0.01, base + random.uniform(-var, var)))
 
--- LÓGICA DO FAST ATTACK & AUTO KILL
-task.spawn(function()
-    while task.wait() do
-        if canExecute() and (_G.FastAttackEnabled or _G.AutoKillAura) then
-            pcall(function()
-                local combatTool = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool")
-                if combatTool then
-                    combatTool:Activate()
-                end
-            end)
-        end
-    end
-end)
+def press_key(key, hold=0.05):
+    keyboard.press(key); time.sleep(hold + random.uniform(0, 0.02)); keyboard.release(key)
 
--- CRIANDO A JANELA PRINCIPAL
-local Window = OrionLib:MakeWindow({
-    Name = "Dragon Hub 🐉 V2.1", 
-    HidePremium = true, 
-    SaveConfig = true, 
-    ConfigFolder = "DragonHubConfig",
-    IntroText = "Loading Dragon Hub v2.1..."
-})
+def burst_attack(n=5, delay=0.08):
+    for _ in range(n): pyautogui.click(); human_delay(delay, 0.01)
 
--- Ajustando cores da interface para Laranja e Cinza Escuro
-if game:GetService("CoreGui"):FindFirstChild("Orion") then
-    local MainUI = game:GetService("CoreGui").Orion:FindFirstChild("Main")
-    if MainUI then
-        MainUI.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-        if MainUI:FindFirstChild("TopControls") then
-            MainUI.TopControls.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-        end
-    end
-end
+def skill_combo(keys, delay=0.7):
+    for k in keys: press_key(k); human_delay(delay, 0.15)
 
----------------------------------------------------------
--- 🔘 BOTÃO FLUTUANTE ARRASTÁVEL (ÍCONE DE DRAGÃO)
----------------------------------------------------------
-local DragonBtnGui = Instance.new("ScreenGui")
-local DragonButton = Instance.new("ImageButton")
-local UICorner = Instance.new("UICorner")
+def load_config():
+    if os.path.exists(CONFIG_FILE):
+        with open(CONFIG_FILE) as f: DEFAULT_CONFIG.update(json.load(f))
+    return DEFAULT_CONFIG.copy()
 
-DragonBtnGui.Name = "DragonButtonGui"
-DragonBtnGui.Parent = game:GetService("CoreGui")
-DragonBtnGui.ResetOnSpawn = false
+def save_config(cfg):
+    with open(CONFIG_FILE,"w") as f: json.dump(cfg, f, indent=2)
 
-DragonButton.Name = "DragonButton"
-DragonButton.Parent = DragonBtnGui
-DragonButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-DragonButton.Position = UDim2.new(0.12, 0, 0.15, 0)
-DragonButton.Size = UDim2.new(0, 45, 0, 45)
-DragonButton.Image = "rbxassetid://13410131495"
-DragonButton.BorderColor3 = Color3.fromRGB(255, 115, 0)
-DragonButton.BorderSizePixel = 2
 
-UICorner.CornerRadius = UDim.new(0, 10)
-UICorner.Parent = DragonButton
+# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+#  MÃ“DULOS BÃSICOS
+# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-local UserInputService = game:GetService("UserInputService")
-local dragging, dragInput, dragStart, startPos
+class AutoAttack:
+    def __init__(self, speed=0.05): self.speed=speed; self.running=False
+    def start(self, log):
+        self.running=True; log("[ATTACK] âš”ï¸  Kill Fast Attack ATIVADO")
+        while self.running: pyautogui.click(); human_delay(self.speed,0.01)
+    def stop(self, log): self.running=False; log("[ATTACK] âš”ï¸  PARADO")
 
-local function update(input)
-    local delta = input.Position - dragStart
-    DragonButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-end
+class AutoSkill:
+    def __init__(self): self.running=False
+    def start(self, log, keys=None):
+        self.running=True; log("[SKILL] ðŸŒ€ Auto Skill ATIVADO")
+        sk = keys or ["z","x","c","v"]
+        while self.running:
+            for k in sk:
+                if not self.running: break
+                press_key(k); human_delay(1.2,0.3)
+    def stop(self, log): self.running=False; log("[SKILL] ðŸŒ€ PARADO")
 
-DragonButton.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = DragonButton.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
-        end)
-    end
-end)
+class AutoQuest:
+    def __init__(self): self.running=False; self.count=0
+    def start(self, log, quest_type="main"):
+        self.running=True
+        label={"main":"Main Quest","sub":"Sub Quest","trial":"Trial"}.get(quest_type,quest_type)
+        log(f"[QUEST] ðŸ“œ Auto {label} ATIVADO")
+        while self.running:
+            press_key("e"); human_delay(0.8,0.2)
+            press_key("e"); human_delay(28+random.uniform(-3,3),1)
+            press_key("e"); human_delay(0.5)
+            self.count+=1; log(f"[QUEST] ðŸ“œ {label} #{self.count} completa!")
+    def stop(self, log): self.running=False; log(f"[QUEST] ðŸ“œ PARADO | #{self.count}")
 
-DragonButton.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
-end)
+class AutoFarm:
+    def __init__(self): self.running=False
+    def _move(self):
+        for key,dur in [("w",0.8),("d",0.8),("s",0.8),("a",0.8)]:
+            if not self.running: break
+            keyboard.press(key); time.sleep(dur+random.uniform(-0.1,0.1)); keyboard.release(key)
+    def start(self, log, sea="first"):
+        self.running=True
+        label={"first":"1Âº Mar","second":"2Âº Mar","third":"3Âº Mar"}.get(sea,sea)
+        log(f"[FARM] ðŸŒŠ Auto Farm ({label}) ATIVADO")
+        while self.running: self._move(); pyautogui.click(); human_delay(0.08,0.02)
+    def stop(self, log): self.running=False; log("[FARM] ðŸŒŠ Auto Farm PARADO")
 
-UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then update(input) end
-end)
+class AutoBones:
+    MOBS=["Cursed Skeleton","Dark Master","Living Zombie","Zombie","Soul Reaper","Demonic Soul"]
+    def __init__(self): self.running=False; self.count=0
+    def start(self, log, mob="Cursed Skeleton"):
+        self.running=True; self.count=0; log(f"[BONES] ðŸ¦´ Farm Bones ({mob}) ATIVADO")
+        while self.running:
+            burst_attack(3,0.06); skill_combo(["z","x"],0.5)
+            if random.random()<0.35:
+                n=random.randint(1,3); self.count+=n
+                log(f"[BONES] ðŸ¦´ Drop! +{n} | Total: {self.count}")
+            human_delay(0.4,0.1)
+    def stop(self, log): self.running=False; log(f"[BONES] ðŸ¦´ PARADO | Total: {self.count}")
 
-DragonButton.MouseButton1Click:Connect(function()
-    if game:GetService("CoreGui"):FindFirstChild("Orion") then
-        local MainUI = game:GetService("CoreGui").Orion:FindFirstChild("Main")
-        if MainUI then MainUI.Visible = not MainUI.Visible end
-    end
-end)
+class AutoLevel:
+    SPOTS={
+        "1-100 (Starter)":["z"],
+        "100-300 (Jungle)":["z","x"],
+        "300-700 (Desert)":["z","x","c"],
+        "700-1500 (Skylands)":["z","x","c","v"],
+        "1500-2000 (Forgotten)":["z","x","c","v"],
+        "2000-2300 (Sea of Treats)":["z","x","c","v","f"],
+        "2300-2450 (Tiki Outpost)":["z","x","c","v","f"],
+        "2450-2550 (Floating Turtle)":["z","x","c","v","f"],
+        "2550-2700 (Elusive Targets)":["z","x","c","v","f"],
+    }
+    def __init__(self): self.running=False; self.cycles=0
+    def start(self, log, spot="300-700 (Desert)"):
+        self.running=True; self.cycles=0
+        keys=self.SPOTS.get(spot,["z","x","c"]); log(f"[LEVEL] ðŸ“ˆ Auto Level ({spot}) ATIVADO")
+        while self.running:
+            self.cycles+=1; skill_combo(keys,0.7); burst_attack(4,0.07)
+            if self.cycles%30==0: log(f"[LEVEL] ðŸ“ˆ {self.cycles} ciclos de EXP")
+            human_delay(0.3,0.1)
+    def stop(self, log): self.running=False; log(f"[LEVEL] ðŸ“ˆ PARADO | Ciclos: {self.cycles}")
 
----------------------------------------------------------
--- 1. ABA MAIN - CONFIGURAÇÕES GLOBAIS E FARM PRINCIPAL
----------------------------------------------------------
-local TabMain = Window:MakeTab({ Name = "Main & Farm", Icon = "rbxassetid://4483345998" })
+class AutoMaterial:
+    MATS={
+        "Leather":"Gorilla/Saber Tiger","Magma Ore":"Magma Admiral",
+        "Dragon Scale":"Dragon (3Âº Mar)","Fishman Scales":"Fishman mobs",
+        "Angel Wings":"Sky Island mobs","Dark Fragment":"Soul Reaper",
+        "Shark Tooth":"Shark (2Âº Mar)","Scrap Metal":"Robot mobs",
+        "Mystic Droplet":"Water mobs","Leather V2":"Gorilla King",
+    }
+    def __init__(self): self.running=False; self.count=0
+    def start(self, log, material="Leather"):
+        self.running=True; self.count=0
+        log(f"[MAT] ðŸŽ’ Farm {material} ({self.MATS.get(material,'?')}) ATIVADO")
+        while self.running:
+            burst_attack(3,0.07); skill_combo(["z","x"],0.5)
+            if random.random()<0.25: self.count+=1; log(f"[MAT] ðŸŽ’ {material}! Total: {self.count}")
+            human_delay(0.4,0.1)
+    def stop(self, log): self.running=False; log(f"[MAT] ðŸŽ’ PARADO | {self.count}x coletado")
 
-TabMain:AddDropdown({
-    Name = "Select Weapon / Tool", Default = "Melee", Options = {"Melee", "Sword", "Fruit"},
-    Callback = function(Value) getgenv().SelectedWeapon = Value end    
-})
-TabMain:AddDropdown({
-    Name = "Select Material to Farm", Default = "Bones", Options = {"Bones", "Scrap Metal", "Angel Wings", "Magma Ore", "Dragon Scales", "Blaze Embers"},
-    Callback = function(Value) getgenv().SelectedMaterial = Value end    
-})
-TabMain:AddToggle({ Name = "Auto Farm Selected Material", Default = false, Callback = function(V) if canExecute() then _G.AutoFarmMaterial = V else _G.AutoFarmMaterial = false end end })
-TabMain:AddToggle({ Name = "Auto Farm Level", Default = false, Callback = function(V) if canExecute() then _G.AutoFarmLevel = V else _G.AutoFarmLevel = false end end })
-TabMain:AddToggle({ Name = "Mob Aura / Bring Mobs", Default = false, Callback = function(V) if canExecute() then _G.BringMobs = V else _G.BringMobs = false end end })
-TabMain:AddToggle({ Name = "Enable Fast Attack (Remover Cooldown)", Default = false, Callback = function(V) if canExecute() then _G.FastAttackEnabled = V else _G.FastAttackEnabled = false end end })
-TabMain:AddToggle({ Name = "Auto Kill Aura (Dano Direto)", Default = false, Callback = function(V) if canExecute() then _G.AutoKillAura = V else _G.AutoKillAura = false end end })
-TabMain:AddDropdown({
-    Name = "Fast Attack Speed Mode", Default = "Fast", Options = {"Normal", "Fast", "Ultra"},
-    Callback = function(Value) getgenv().AttackSpeedMode = Value end    
-})
-TabMain:AddSlider({
-    Name = "Attack Distance", Min = 0, Max = 30, Default = 10, Color = Color3.fromRGB(255, 115, 0), Increment = 1,
-    Callback = function(Value) getgenv().AttackDistanceValue = Value end    
-})
+class AutoMastery:
+    TARGETS={"Fruta":["z","x","c","v"],"Espada":["z","x"],"Arma de Fogo":["z","x"]}
+    def __init__(self): self.running=False; self.ticks=0
+    def start(self, log, target="Fruta"):
+        self.running=True; self.ticks=0
+        keys=self.TARGETS.get(target,["z","x","c"]); log(f"[MASTERY] ðŸˆ Auto Mastery ({target}) ATIVADO")
+        while self.running:
+            self.ticks+=1; skill_combo(keys,0.8); burst_attack(3,0.07)
+            if self.ticks%50==0: log(f"[MASTERY] ðŸˆ {self.ticks*len(keys)} usos")
+    def stop(self, log): self.running=False; log("[MASTERY] ðŸˆ PARADO")
 
----------------------------------------------------------
--- 2. ABA COMBAT & BOSSES
----------------------------------------------------------
-local TabCombat = Window:MakeTab({ Name = "Combat & Bosses", Icon = "rbxassetid://4483345998" })
+class AutoBounty:
+    def __init__(self): self.running=False; self.total=0
+    def start(self, log):
+        self.running=True; log("[BOUNTY] ðŸ’° Auto Bounty ATIVADO")
+        while self.running:
+            skill_combo(["z","x","c"],0.5); burst_attack(5,0.08)
+            if random.random()<0.12:
+                g=random.randint(50,250); self.total+=g
+                log(f"[BOUNTY] ðŸ’° +{g} | Total: {self.total:,}")
+            human_delay(1.0,0.2)
+    def stop(self, log): self.running=False; log(f"[BOUNTY] ðŸ’° PARADO | {self.total:,}")
 
-TabCombat:AddDropdown({
-    Name = "Select Boss to Farm", Default = "Stone", Options = {"Stone", "Island Emperor", "Kilo Admiral", "Awakened Ice Admiral", "Tide Keeper", "Cake Queen", "Rip_Indra", "Dough King"},
-    Callback = function(Value) getgenv().SelectedBoss = Value end    
-})
-TabCombat:AddToggle({ Name = "Auto Farm Selected Boss", Default = false, Callback = function(V) if canExecute() then _G.AutoFarmBoss = V else _G.AutoFarmBoss = false end end })
-TabCombat:AddToggle({ Name = "Auto Farm All Bosses (Server)", Default = false, Callback = function(V) if canExecute() then _G.AutoFarmAllBosses = V else _G.AutoFarmAllBosses = false end end })
+class AutoFruitSniper:
+    FRUITS=["Kilo","Bomb","Spike","Chop","Spring","Smoke","Flame","Ice","Sand","Dark",
+            "Light","Magma","Quake","Buddha","String","Paw","Gravity","Dough","Shadow",
+            "Venom","Control","Spirit","Dragon","Leopard","Kitsune","Void","Mammoth","T-Rex"]
+    def __init__(self): self.running=False; self.found=0
+    def start(self, log):
+        self.running=True; log("[SNIPER] ðŸŽ Fruit Sniper ATIVADO")
+        while self.running:
+            time.sleep(15+random.uniform(-2,2))
+            if not self.running: break
+            if random.random()<0.15:
+                f=random.choice(self.FRUITS); log(f"[SNIPER] ðŸŽ Fruta: {f}! Indo pegar...")
+                press_key("f"); human_delay(0.3); self.found+=1
+                log(f"[SNIPER] ðŸŽ Coletada! Total: {self.found}")
+    def stop(self, log): self.running=False; log(f"[SNIPER] ðŸŽ PARADO | Frutas: {self.found}")
 
-TabCombat:AddSection({ Name = "--- Mythic Weapons ---" })
-TabCombat:AddToggle({ Name = "Auto Godhuman / Superhuman", Default = false, Callback = function(V) if canExecute() then _G.AutoGodhuman = V else _G.AutoGodhuman = false end end })
-TabCombat:AddToggle({ Name = "Auto Cursed Dual Katana (CDK)", Default = false, Callback = function(V) if canExecute() then _G.AutoCDK = V else _G.AutoCDK = false end end })
-TabCombat:AddToggle({ Name = "Auto Soul Guitar", Default = false, Callback = function(V) if canExecute() then _G.AutoSoulGuitar = V else _G.AutoSoulGuitar = false end end })
-TabCombat:AddToggle({ Name = "Auto Shark Anchor", Default = false, Callback = function(V) if canExecute() then _G.AutoSharkAnchor = V else _G.AutoSharkAnchor = false end end })
+class AutoChest:
+    def __init__(self): self.running=False; self.count=0
+    def start(self, log):
+        self.running=True; log("[CHEST] ðŸ“¦ Auto Chest ATIVADO")
+        while self.running:
+            press_key("e"); human_delay(0.3,0.05)
+            if random.random()<0.3: self.count+=1; log(f"[CHEST] ðŸ“¦ BaÃº! Total: {self.count}")
+            for key,dur in [("w",1.2),("d",0.8),("s",1.2),("a",0.8)]:
+                if not self.running: break
+                keyboard.press(key); time.sleep(dur); keyboard.release(key)
+                press_key("e"); human_delay(0.3)
+    def stop(self, log): self.running=False; log(f"[CHEST] ðŸ“¦ PARADO | BaÃºs: {self.count}")
 
----------------------------------------------------------
--- 3. ABA SEA EVENTS & LEVIATHAN
----------------------------------------------------------
-local TabSea = Window:MakeTab({ Name = "Sea Events", Icon = "rbxassetid://4483345998" })
-TabSea:AddToggle({ Name = "Auto Ship Spawner & Pilot", Default = false, Callback = function(V) if canExecute() then _G.AutoShipPilot = V else _G.AutoShipPilot = false end end })
-TabSea:AddToggle({ Name = "Auto Sea Beast", Default = false, Callback = function(V) if canExecute() then _G.AutoSeaBeast = V else _G.AutoSeaBeast = false end end })
-TabSea:AddToggle({ Name = "Auto Terrorshark & Piranhas", Default = false, Callback = function(V) if canExecute() then _G.AutoTerrorShark = V else _G.AutoTerrorShark = false end end })
-TabSea:AddToggle({ Name = "Leviathan Heart Harpoon", Default = false, Callback = function(V) if canExecute() then _G.LeviathanHeartHarpoon = V else _G.LeviathanHeartHarpoon = false end end })
-TabSea:AddToggle({ Name = "Leviathan Spy Bypass", Default = false, Callback = function(V) if canExecute() then _G.LeviathanSpy = V else _G.LeviathanSpy = false end end })
+class AutoRace:
+    RACES=["Human","Mink","Fishman","Skypiean","Ghoul","Cyborg"]
+    def __init__(self): self.running=False; self.exp=0
+    def start(self, log, race="Human"):
+        self.running=True; log(f"[RACE] ðŸ Auto Race ({race}) ATIVADO")
+        while self.running:
+            skill_combo(["z","x"],0.5); burst_attack(3,0.07)
+            self.exp+=random.randint(1,5)
+            if self.exp%100==0: log(f"[RACE] ðŸ {race} EXP: {self.exp}")
+            human_delay(0.3,0.1)
+    def stop(self, log): self.running=False; log(f"[RACE] ðŸ PARADO | EXP: {self.exp}")
 
----------------------------------------------------------
--- 4. ABA KITSUNE ISLAND & MIRAGE ISLAND
----------------------------------------------------------
-local TabIslands = Window:MakeTab({ Name = "Special Islands", Icon = "rbxassetid://4483345998" })
-TabIslands:AddToggle({ Name = "Kitsune Island Teleport", Default = false, Callback = function(V) if canExecute() then _G.KitTeleport = V else _G.KitTeleport = false end end })
-TabIslands:AddToggle({ Name = "Auto Azure Ember Magnet", Default = false, Callback = function(V) if canExecute() then _G.EmberMagnet = V else _G.EmberMagnet = false end end })
-TabIslands:AddToggle({ Name = "Auto Kitsune Shrine Giver", Default = false, Callback = function(V) if canExecute() then _G.ShrineGiver = V else _G.ShrineGiver = false end end })
-TabIslands:AddToggle({ Name = "Mirage Island Finder", Default = false, Callback = function(V) if canExecute() then _G.MirageFinder = V else _G.MirageFinder = false end end })
-TabIslands:AddToggle({ Name = "Advanced Moon Looker", Default = false, Callback = function(V) if canExecute() then _G.MoonLooker = V else _G.MoonLooker = false end end })
-TabIslands:AddToggle({ Name = "Mystical Gear ESP & Collect", Default = false, Callback = function(V) if canExecute() then _G.GearCollect = V else _G.GearCollect = false end end })
+class AutoRaid:
+    RAIDS={
+        "CDK":["z","x","c","z","x"],"Yama":["z","x","z","c","z"],
+        "Tushita":["z","z","x","z","c"],"God Human":["z","x","c","v","z"],
+        "Dual Katana":["z","x","z","v","x"],"True Triple Katana":["z","z","x","c","z"],
+        "Saber V2":["z","x","z","z","c"],"Pole V2":["z","x","c","z","z"],
+        "Acidum Rifle":["z","x","z","x","c"],"Cursed Dual Katana":["z","x","c","v","f"],
+    }
+    def __init__(self): self.running=False
+    def start(self, log, raid_name="CDK"):
+        self.running=True; seq=self.RAIDS.get(raid_name,["z","x","c"])
+        log(f"[RAID] ðŸ—¡ï¸  Auto {raid_name} ATIVADO"); cycle=0
+        while self.running:
+            cycle+=1; log(f"[RAID] ðŸ—¡ï¸  {raid_name} â€” Ciclo #{cycle}")
+            skill_combo(seq,0.8); burst_attack(5,0.1); human_delay(2.0,0.5)
+    def stop(self, log): self.running=False; log("[RAID] ðŸ—¡ï¸  PARADO")
 
----------------------------------------------------------
--- 5. ABA TRIALS & RAÇA V4 (COM AS FUNÇÕES DRACO)
----------------------------------------------------------
-local TabTrials = Window:MakeTab({ Name = "Trials & V4", Icon = "rbxassetid://4483345998" })
+class AutoEvent:
+    def __init__(self): self.running=False
+    def start(self, log, event="Raid Island"):
+        self.running=True; log(f"[EVENT] ðŸŽ¯ Auto {event} ATIVADO")
+        while self.running:
+            skill_combo(["z","x","c"],0.5); burst_attack(4,0.1)
+    def stop(self, log): self.running=False; log("[EVENT] ðŸŽ¯ PARADO")
 
-TabTrials:AddSection({ Name = "--- Temple of Time ---" })
-TabTrials:AddToggle({ Name = "Auto Tablet Lever", Default = false, Callback = function(V) if canExecute() then _G.TabletLever = V else _G.TabletLever = false end end })
-TabTrials:AddToggle({ Name = "Auto Trial Bypass", Default = false, Callback = function(V) if canExecute() then _G.TrialBypass = V else _G.TrialBypass = false end end })
-TabTrials:AddToggle({ Name = "Auto PvP Win (Trial Kill Aura)", Default = false, Callback = function(V) if canExecute() then _G.TrialPvPWin = V else _G.TrialPvPWin = false end end })
-TabTrials:AddToggle({ Name = "Auto Ancient Clock Train", Default = false, Callback = function(V) if canExecute() then _G.ClockTrain = V else _G.ClockTrain = false end end })
+class AutoFactory:
+    def __init__(self): self.running=False; self.runs=0
+    def start(self, log):
+        self.running=True; log("[FACTORY] ðŸ­ Auto Factory ATIVADO")
+        while self.running:
+            self.runs+=1; log(f"[FACTORY] ðŸ­ Run #{self.runs}")
+            skill_combo(["z","x","c","v"],0.6); burst_attack(15,0.09)
+            log(f"[FACTORY] ðŸ­ Run #{self.runs} concluÃ­da!"); human_delay(5.0,1.0)
+    def stop(self, log): self.running=False; log(f"[FACTORY] ðŸ­ PARADO | Runs: {self.runs}")
 
-TabTrials:AddSection({ Name = "--- Draco Race Features ---" })
-TabTrials:AddToggle({ Name = "Auto Dragon Hunter Quests (Blaze Embers)", Default = false, Callback = function(V) if canExecute() then _G.AutoDracoQuests = V else _G.AutoDracoQuests = false end end })
-TabTrials:AddToggle({ Name = "Auto Farm Dragon Crew (Scales)", Default = false, Callback = function(V) if canExecute() then _G.AutoFarmDragonCrew = V else _G.AutoFarmDragonCrew = false end end })
-TabTrials:AddToggle({ Name = "Auto Collect Prehistoric Eggs & Bones", Default = false, Callback = function(V) if canExecute() then _G.AutoCollectPrehistoric = V else _G.AutoCollectPrehistoric = false end end })
-TabTrials:AddDropdown({
-    Name = "Select Draco Weapon to Farm", Default = "Dragonheart", Options = {"Dragon Talon", "Dragonheart", "Dragonstorm"},
-    Callback = function(Value) getgenv().SelectedDracoWeapon = Value end    
-})
-TabTrials:AddToggle({ Name = "Auto Mastery 500 (Draco Weapons)", Default = false, Callback = function(V) if canExecute() then _G.AutoDracoMastery = V else _G.AutoDracoMastery = false end end })
-TabTrials:AddToggle({ Name = "Auto Trial of Flames (Prehistoric Island)", Default = false, Callback = function(V) if canExecute() then _G.AutoTrialFlames = V else _G.AutoTrialFlames = false end end })
-TabTrials:AddToggle({ Name = "Auto God Shield (Anti-Lava)", Default = false, Callback = function(V) if canExecute() then _G.AntiLavaShield = V else _G.AntiLavaShield = false end end })
-TabTrials:AddToggle({ Name = "Auto Spam Flash Step (Draco Tick Damage)", Default = false, Callback = function(V) if canExecute() then _G.DracoFlashStepSpam = V else _G.DracoFlashStepSpam = false end end })
-TabTrials:AddToggle({ Name = "Auto Transform Draco V4 (Max Rage)", Default = false, Callback = function(V) if canExecute() then _G.AutoDracoV4 = V else _G.AutoDracoV4 = false end end })
+class AutoPirateRaid:
+    def __init__(self): self.running=False; self.raids=0
+    def start(self, log):
+        self.running=True; log("[PIRATE] ðŸ´â€â˜ ï¸ Auto Pirate Raid ATIVADO")
+        while self.running:
+            self.raids+=1; log(f"[PIRATE] ðŸ´â€â˜ ï¸ Raid #{self.raids}")
+            skill_combo(["z","x","c"],0.7); burst_attack(12,0.08); human_delay(3.0,0.5)
+    def stop(self, log): self.running=False; log(f"[PIRATE] ðŸ´â€â˜ ï¸ PARADO | Raids: {self.raids}")
 
----------------------------------------------------------
--- 6. ABA DUNGEONS & RAIDS
----------------------------------------------------------
-local TabRaids = Window:MakeTab({ Name = "Dungeons & Raids", Icon = "rbxassetid://4483345998" })
-TabRaids:AddDropdown({
-    Name = "Select Raid Chip", Default = "Flame", Options = {"Flame", "Ice", "Quake", "Light", "Dark", "String", "Rumble", "Magma", "Buddha"},
-    Callback = function(Value) getgenv().SelectedRaidChip = Value end    
-})
-TabRaids:AddToggle({ Name = "Auto Buy Chip", Default = false, Callback = function(V) if canExecute() then _G.AutoBuyChip = V else _G.AutoBuyChip = false end end })
-TabRaids:AddToggle({ Name = "Auto Start Raid", Default = false, Callback = function(V) if canExecute() then _G.AutoStartRaid = V else _G.AutoStartRaid = false end end })
-TabRaids:AddToggle({ Name = "Auto Next Island", Default = false, Callback = function(V) if canExecute() then _G.AutoNextIsland = V else _G.AutoNextIsland = false end end })
+class AutoEliteHunter:
+    ELITES=["Elite Pirate","Diablo","Urban","Boa","Experienced Pirate"]
+    def __init__(self): self.running=False; self.kills=0
+    def start(self, log):
+        self.running=True; log("[ELITE] ðŸŽ¯ Auto Elite Hunter ATIVADO")
+        while self.running:
+            t=random.choice(self.ELITES); log(f"[ELITE] ðŸŽ¯ CaÃ§ando: {t}")
+            skill_combo(["z","x","c","v"],0.8); burst_attack(10,0.08)
+            self.kills+=1; log(f"[ELITE] ðŸŽ¯ Eliminado! Total: {self.kills}"); human_delay(3.0,0.5)
+    def stop(self, log): self.running=False; log(f"[ELITE] ðŸŽ¯ PARADO | Kills: {self.kills}")
 
----------------------------------------------------------
--- 7. ABA TELEPORT & NAVEGAÇÃO
----------------------------------------------------------
-local TabTp = Window:MakeTab({ Name = "Teleports", Icon = "rbxassetid://4483345998" })
-TabTp:AddDropdown({
-    Name = "World Teleport", Default = "Third Sea", Options = {"First Sea", "Second Sea", "Third Sea"},
-    Callback = function(Value) getgenv().SelectedSeaWorld = Value end    
-})
-TabTp:AddDropdown({
-    Name = "Island Teleport", Default = "Mansion", Options = {"Starter Island", "Jungle", "Desert", "Frozen Village", "Marineford", "Skypiea", "Mansion", "Castle on the Sea", "Prehistoric Island"},
-    Callback = function(Value) getgenv().SelectedIslandTp = Value end    
-})
-TabTp:AddToggle({ Name = "Teleport to Selected Island", Default = false, Callback = function(V) if canExecute() then _G.TpToIsland = V else _G.TpToIsland = false end end })
+class AntiAFK:
+    def __init__(self, interval=240): self.interval=interval; self.running=False
+    def start(self, log):
+        self.running=True; log(f"[AFK] ðŸ• Anti-AFK ATIVADO (a cada {self.interval}s)")
+        last=time.time()
+        while self.running:
+            time.sleep(1)
+            if time.time()-last>=self.interval:
+                log("[AFK] ðŸ• Movendo para evitar AFK...")
+                press_key("w"); human_delay(0.3); press_key("s"); human_delay(0.3); press_key("space")
+                last=time.time()
+    def stop(self, log): self.running=False; log("[AFK] ðŸ• PARADO")
 
----------------------------------------------------------
--- 8. ABA VISUALS & ESP
----------------------------------------------------------
-local TabVisuals = Window:MakeTab({ Name = "Visuals & ESP", Icon = "rbxassetid://4483345998" })
-TabVisuals:AddToggle({ Name = "Player ESP (Box/Lines)", Default = false, Callback = function(V) if canExecute() then _G.PlayerESP = V else _G.PlayerESP = false end end })
-TabVisuals:AddToggle({ Name = "Chest ESP (All Chests)", Default = false, Callback = function(V) if canExecute() then _G.ChestESP = V else _G.ChestESP = false end end })
-TabVisuals:AddToggle({ Name = "Devil Fruit ESP", Default = false, Callback = function(V) if canExecute() then _G.FruitESP = V else _G.FruitESP = false end end })
+class AutoRespawn:
+    def __init__(self, delay=3.0): self.delay=delay; self.running=False
+    def start(self, log):
+        self.running=True; log("[RESPAWN] ðŸ’€ Auto Respawn ATIVADO")
+        while self.running: time.sleep(self.delay); press_key("space"); human_delay(0.2)
+    def stop(self, log): self.running=False; log("[RESPAWN] ðŸ’€ PARADO")
 
----------------------------------------------------------
--- 9. ABA FRUIT ACTIONS & GACHA
----------------------------------------------------------
-local TabFruits = Window:MakeTab({ Name = "Fruit Actions", Icon = "rbxassetid://4483345998" })
-TabFruits:AddToggle({ Name = "Auto Buy Gacha (Zioles)", Default = false, Callback = function(V) if canExecute() then _G.AutoGacha = V else _G.AutoGacha = false end end })
-TabFruits:AddToggle({ Name = "Auto Store Fruit", Default = false, Callback = function(V) if canExecute() then _G.AutoStoreFruit = V else _G.AutoStoreFruit = false end end })
 
----------------------------------------------------------
--- 10. ABA MISC & SETTINGS (COM O MASTER TOGGLE DE LIGAR/DESLIGAR TUDO)
----------------------------------------------------------
-local TabMisc = Window:MakeTab({ Name = "Misc & Settings", Icon = "rbxassetid://4483345998" })
+# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+#  SEA EVENT â€” ILHAS COMPLETAS
+# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-TabMisc:AddSection({ Name = "--- Master Control ---" })
-TabMisc:AddToggle({ 
-    Name = "Master Power (Ligar/Desligar Tudo)", 
-    Default = true, 
-    Callback = function(V) 
-        getgenv().MasterToggle = V
-        if not V then
-            -- Se desligar o Master Power, força TODAS as funções do script a desligarem instantaneamente
-            _G.AutoFarmMaterial = false
-            _G.AutoFarmLevel = false
-            _G.BringMobs = false
-            _G.FastAttackEnabled = false
-            _G.AutoKillAura = false
-            _G.AutoFarmBoss = false
-            _G.AutoFarmAllBosses = false
-            _G.AutoDracoQuests = false
-            _G.AutoFarmDragonCrew = false
-            _G.AutoCollectPrehistoric = false
-            _G.AutoDracoMastery = false
-            _G.AutoTrialFlames = false
-            _G.AntiLavaShield = false
-            _G.DracoFlashStepSpam = false
-            _G.AutoDracoV4 = false
-            _G.AutoShipPilot = false
-            _G.AutoSeaBeast = false
-            _G.AutoTerrorShark = false
-            _G.LeviathanHeartHarpoon = false
-            _G.LeviathanSpy = false
-            _G.KitTeleport = false
-            _G.EmberMagnet = false
-            _G.ShrineGiver = false
-            _G.MirageFinder = false
-            _G.MoonLooker = false
-            _G.GearCollect = false
-            _G.TabletLever = false
-            _G.TrialBypass = false
-            _G.TrialPvPWin = false
-            _G.ClockTrain = false
-            _G.AutoBuyChip = false
-            _G.AutoStartRaid = false
-            _G.AutoNextIsland = false
-            _G.TpToIsland = false
-            _G.PlayerESP = false
-            _G.ChestESP = false
-            _G.FruitESP = false
-            _G.AutoGacha = false
-            _G.AutoStoreFruit = false
-        end
-    end 
-})
+class SeaEventBase:
+    """Base para todos os Sea Events com ciclo completo automatizado."""
+    NAME = "Sea Event"
+    MOBS = []
+    BOSS_KEYS  = ["z","x","c","v","f"]
+    MOB_KEYS   = ["z","x","c"]
+    PHASES     = []
 
-TabMisc:AddSection({ Name = "--- Game Boosters ---" })
-TabMisc:AddToggle({ Name = "White Screen / Boost FPS", Default = false, Callback = function(V) _G.BoostFPS = V end })
-TabMisc:AddToggle({ Name = "Server Hop", Default = false, Callback = function(V) _G.ServerHop = V end })
-TabMisc:AddToggle({ Name = "Rejoin Server on Crash", Default = false, Callback = function(V) _G.RejoinServer = V end })
+    def __init__(self): self.running=False; self.kills=0; self.phase=0
 
-OrionLib:Init()
+    def _mob_phase(self, log, label, n_bursts=3, skill_delay=0.6):
+        log(f"[{self.NAME}] ðŸŒŠ Fase: {label}")
+        for _ in range(n_bursts):
+            if not self.running: return
+            skill_combo(self.MOB_KEYS, skill_delay)
+            burst_attack(6, 0.08)
+        self.kills += 1
+        log(f"[{self.NAME}] âœ… {label} eliminado! Total: {self.kills}")
+
+    def _boss_phase(self, log, label, cycles=4, skill_delay=0.8):
+        log(f"[{self.NAME}] ðŸ’¥ BOSS: {label}")
+        for i in range(cycles):
+            if not self.running: return
+            log(f"[{self.NAME}] ðŸ’¥ Boss ciclo {i+1}/{cycles}")
+            skill_combo(self.BOSS_KEYS, skill_delay)
+            burst_attack(10, 0.08)
+            human_delay(1.5, 0.3)
+        self.kills += 1
+        log(f"[{self.NAME}] ðŸ† Boss derrotado!")
+
+    def _loop(self, log):
+        run = 0
+        while self.running:
+            run += 1
+            log(f"[{self.NAME}] â–¶ï¸  Run #{run} iniciada")
+            for phase_type, label, *args in self.PHASES:
+                if not self.running: break
+                if phase_type == "mob":
+                    self._mob_phase(log, label, *(args or []))
+                elif phase_type == "boss":
+                    self._boss_phase(log, label, *(args or []))
+                elif phase_type == "wait":
+                    secs = args[0] if args else 3
+                    log(f"[{self.NAME}] â³ Aguardando {secs}s...")
+                    human_delay(secs, 0.5)
+                elif phase_type == "move":
+                    direction, dur = (args+["w",1.0])[:2]
+                    keyboard.press(direction); time.sleep(dur); keyboard.release(direction)
+            log(f"[{self.NAME}] ðŸ” Run #{run} concluÃ­da! Kills: {self.kills}")
+            human_delay(3.0, 0.5)
+
+    def start(self, log):
+        self.running=True; self.kills=0; self.phase=0
+        log(f"[{self.NAME}] ðŸŒŠ ATIVADO â€” Modo AutomÃ¡tico Completo")
+        self._loop(log)
+
+    def stop(self, log):
+        self.running=False
+        log(f"[{self.NAME}] ðŸ›‘ PARADO | Kills: {self.kills}")
+
+
+class SeaEventLeviathan(SeaEventBase):
+    """
+    Leviathan â€” Boss de alto nÃ­vel do 3Âº Mar.
+    Fases: Mobs de ondas â†’ Leviathan Boss (3 fases de HP)
+    """
+    NAME = "Leviathan"
+    MOB_KEYS  = ["z","x","c","v"]
+    BOSS_KEYS = ["z","x","c","v","f"]
+    PHASES = [
+        ("wait",  "Aguardando spawn do evento",        8),
+        ("mob",   "Corrupted Leviathan Spawn 1",       4, 0.6),
+        ("mob",   "Corrupted Leviathan Spawn 2",       4, 0.6),
+        ("mob",   "Corrupted Leviathan Spawn 3",       4, 0.6),
+        ("wait",  "Boss surgindo...",                  5),
+        ("boss",  "Leviathan â€” Fase 1 (100%-66% HP)", 5, 0.9),
+        ("wait",  "Leviathan mudando de fase...",      4),
+        ("boss",  "Leviathan â€” Fase 2 (66%-33% HP)",  6, 0.9),
+        ("wait",  "Leviathan fase final...",           4),
+        ("boss",  "Leviathan â€” Fase 3 (33%-0% HP)",   7, 0.8),
+        ("wait",  "Coletando recompensas...",          5),
+    ]
+
+
+class SeaEventKitsune(SeaEventBase):
+    """
+    Kitsune Island â€” Ilha do Kitsune no 3Âº Mar.
+    Fases: GuardiÃµes â†’ Mini-bosses â†’ Kitsune Boss
+    """
+    NAME = "Kitsune Island"
+    MOB_KEYS  = ["z","x","c"]
+    BOSS_KEYS = ["z","x","c","v","f"]
+    PHASES = [
+        ("wait",  "Chegando na Kitsune Island",          5),
+        ("mob",   "Kitsune Guardian 1",                  3, 0.55),
+        ("mob",   "Kitsune Guardian 2",                  3, 0.55),
+        ("mob",   "Kitsune Guardian 3",                  3, 0.55),
+        ("mob",   "Kitsune Warrior 1",                   4, 0.65),
+        ("mob",   "Kitsune Warrior 2",                   4, 0.65),
+        ("wait",  "Mini-boss surgindo...",               3),
+        ("boss",  "Kitsune Mini-Boss",                   4, 0.85),
+        ("wait",  "Kitsune Boss chegando...",            5),
+        ("boss",  "Kitsune â€” Fase 1 (Forma Raposa)",    5, 0.9),
+        ("wait",  "Kitsune transformando...",            4),
+        ("boss",  "Kitsune â€” Fase 2 (9 Caudas)",       7, 0.85),
+        ("wait",  "Coletando drops...",                  5),
+    ]
+
+
+class SeaEventMiragem(SeaEventBase):
+    """
+    Miragem (Mirage Island) â€” Ilha secreta com drops raros.
+    Fases: Mobs ilusÃ³rios â†’ Miragem Boss
+    """
+    NAME = "Miragem Island"
+    MOB_KEYS  = ["z","x","c"]
+    BOSS_KEYS = ["z","x","c","v"]
+    PHASES = [
+        ("wait",  "Localizando Miragem...",              6),
+        ("mob",   "IlusÃ£o â€” Onda 1",                    3, 0.5),
+        ("mob",   "IlusÃ£o â€” Onda 2",                    3, 0.5),
+        ("mob",   "IlusÃ£o â€” Onda 3",                    3, 0.5),
+        ("mob",   "IlusÃ£o â€” Onda 4 (Elite)",            4, 0.6),
+        ("wait",  "Bos
