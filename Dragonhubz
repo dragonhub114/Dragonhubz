@@ -1,417 +1,465 @@
-"""
-â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
-â•‘     BLOX FRUITS - AUTO FARM BOT COMPLETO v2 (Python)            â•‘
-â•‘  Main|Sub|Farm|Sea|Event|Trial|Bones|Level|Leviathan|Kitsune+   â•‘
-â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-REQUISITOS: pip install pyautogui keyboard Pillow pynput
-AVISO: Use por conta e risco. Apenas automaÃ§Ã£o de inputs.
-"""
+-- DragonHubz Auto Farm Script
+-- Importa serviços necessários
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
+local MarketplaceService = game:GetService("MarketplaceService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-import tkinter as tk
-from tkinter import ttk, scrolledtext
-import threading, time, random, keyboard, pyautogui, json, os
-from datetime import datetime
-
-pyautogui.FAILSAFE = True
-CONFIG_FILE = "bf_config.json"
-DEFAULT_CONFIG = {
-    "hotkey_stop": "F12", "hotkey_pause": "F11",
-    "attack_speed": 0.05, "anti_afk_interval": 240, "respawn_delay": 3.0,
+-- Configurações do UI
+local UI_CONFIG = {
+    windowWidth = 600,
+    windowHeight = 400,
+    tabHeight = 40,
+    buttonWidth = 120,
+    buttonHeight = 30,
+    padding = 10,
+    borderRadius = 8,
+    shadow = true,
+    colors = {
+        primary = Color3.fromRGB(25, 118, 210),
+        secondary = Color3.fromRGB(242, 242, 242),
+        background = Color3.fromRGB(255, 255, 255),
+        text = Color3.fromRGB(42, 42, 42),
+        border = Color3.fromRGB(210, 210, 210)
+    }
 }
-THEME = {
-    "bg":"#0d0d1a","panel":"#13132b","accent":"#6c3fff","accent2":"#ff6b35",
-    "green":"#00ff88","red":"#ff3355","yellow":"#ffd700","text":"#e0e0ff",
-    "subtext":"#8888aa","border":"#2a2a4a","card":"#1a1a35",
-}
 
-# â”€â”€â”€ UtilitÃ¡rios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-def human_delay(base=0.05, var=0.02):
-    time.sleep(max(0.01, base + random.uniform(-var, var)))
-
-def press_key(key, hold=0.05):
-    keyboard.press(key); time.sleep(hold + random.uniform(0, 0.02)); keyboard.release(key)
-
-def burst_attack(n=5, delay=0.08):
-    for _ in range(n): pyautogui.click(); human_delay(delay, 0.01)
-
-def skill_combo(keys, delay=0.7):
-    for k in keys: press_key(k); human_delay(delay, 0.15)
-
-def load_config():
-    if os.path.exists(CONFIG_FILE):
-        with open(CONFIG_FILE) as f: DEFAULT_CONFIG.update(json.load(f))
-    return DEFAULT_CONFIG.copy()
-
-def save_config(cfg):
-    with open(CONFIG_FILE,"w") as f: json.dump(cfg, f, indent=2)
-
-
-# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-#  MÃ“DULOS BÃSICOS
-# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-
-class AutoAttack:
-    def __init__(self, speed=0.05): self.speed=speed; self.running=False
-    def start(self, log):
-        self.running=True; log("[ATTACK] âš”ï¸  Kill Fast Attack ATIVADO")
-        while self.running: pyautogui.click(); human_delay(self.speed,0.01)
-    def stop(self, log): self.running=False; log("[ATTACK] âš”ï¸  PARADO")
-
-class AutoSkill:
-    def __init__(self): self.running=False
-    def start(self, log, keys=None):
-        self.running=True; log("[SKILL] ðŸŒ€ Auto Skill ATIVADO")
-        sk = keys or ["z","x","c","v"]
-        while self.running:
-            for k in sk:
-                if not self.running: break
-                press_key(k); human_delay(1.2,0.3)
-    def stop(self, log): self.running=False; log("[SKILL] ðŸŒ€ PARADO")
-
-class AutoQuest:
-    def __init__(self): self.running=False; self.count=0
-    def start(self, log, quest_type="main"):
-        self.running=True
-        label={"main":"Main Quest","sub":"Sub Quest","trial":"Trial"}.get(quest_type,quest_type)
-        log(f"[QUEST] ðŸ“œ Auto {label} ATIVADO")
-        while self.running:
-            press_key("e"); human_delay(0.8,0.2)
-            press_key("e"); human_delay(28+random.uniform(-3,3),1)
-            press_key("e"); human_delay(0.5)
-            self.count+=1; log(f"[QUEST] ðŸ“œ {label} #{self.count} completa!")
-    def stop(self, log): self.running=False; log(f"[QUEST] ðŸ“œ PARADO | #{self.count}")
-
-class AutoFarm:
-    def __init__(self): self.running=False
-    def _move(self):
-        for key,dur in [("w",0.8),("d",0.8),("s",0.8),("a",0.8)]:
-            if not self.running: break
-            keyboard.press(key); time.sleep(dur+random.uniform(-0.1,0.1)); keyboard.release(key)
-    def start(self, log, sea="first"):
-        self.running=True
-        label={"first":"1Âº Mar","second":"2Âº Mar","third":"3Âº Mar"}.get(sea,sea)
-        log(f"[FARM] ðŸŒŠ Auto Farm ({label}) ATIVADO")
-        while self.running: self._move(); pyautogui.click(); human_delay(0.08,0.02)
-    def stop(self, log): self.running=False; log("[FARM] ðŸŒŠ Auto Farm PARADO")
-
-class AutoBones:
-    MOBS=["Cursed Skeleton","Dark Master","Living Zombie","Zombie","Soul Reaper","Demonic Soul"]
-    def __init__(self): self.running=False; self.count=0
-    def start(self, log, mob="Cursed Skeleton"):
-        self.running=True; self.count=0; log(f"[BONES] ðŸ¦´ Farm Bones ({mob}) ATIVADO")
-        while self.running:
-            burst_attack(3,0.06); skill_combo(["z","x"],0.5)
-            if random.random()<0.35:
-                n=random.randint(1,3); self.count+=n
-                log(f"[BONES] ðŸ¦´ Drop! +{n} | Total: {self.count}")
-            human_delay(0.4,0.1)
-    def stop(self, log): self.running=False; log(f"[BONES] ðŸ¦´ PARADO | Total: {self.count}")
-
-class AutoLevel:
-    SPOTS={
-        "1-100 (Starter)":["z"],
-        "100-300 (Jungle)":["z","x"],
-        "300-700 (Desert)":["z","x","c"],
-        "700-1500 (Skylands)":["z","x","c","v"],
-        "1500-2000 (Forgotten)":["z","x","c","v"],
-        "2000-2300 (Sea of Treats)":["z","x","c","v","f"],
-        "2300-2450 (Tiki Outpost)":["z","x","c","v","f"],
-        "2450-2550 (Floating Turtle)":["z","x","c","v","f"],
-        "2550-2700 (Elusive Targets)":["z","x","c","v","f"],
+-- Função para criar botões de ação
+local function createActionButtons(tab, actionType)
+    local content = Instance.new("UIListLayout")
+    content.Padding = UDim.new(0, UI_CONFIG.padding)
+    content.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    content.VerticalAlignment = Enum.VerticalAlignment.Top
+    content.Parent = tab
+    
+    -- Diferentes ações por aba
+    local actions = {
+        ["Farming"] = {
+            {"Auto Farm Level", "FarmLevel"},
+            {"Auto Katakuri", "Katakuri"},
+            {"Auto Farm Bones", "FarmBones"},
+            {"Auto Farm All", "FarmAll"},
+            {"Auto Teleport", "Teleport"},
+            {"Auto Farm Material", "FarmMaterial"},
+            {"Auto Maestria", "Maestria"},
+            {"Auto Farm Boss", "FarmBoss"}
+        },
+        ["SeaEvent"] = {
+            {"Auto Sea Event", "SeaEvent"},
+            {"Auto Sea Farm", "SeaFarm"},
+            {"Auto Sea Raid", "SeaRaid"},
+            {"Auto Sea Tushita", "SeaTushita"},
+            {"Auto Sea Kill", "SeaKill"},
+            {"Auto Sea Boss", "SeaBoss"}
+        },
+        ["SubFarming"] = {
+            {"Auto Sub Farm", "SubFarm"},
+            {"Auto Sub CDK", "SubCDK"},
+            {"Auto Sub Raid", "SubRaid"},
+            {"Auto Sub Tushita", "SubTushita"},
+            {"Auto Sub Kill", "SubKill"}
+        },
+        ["VolcanoRaid"] = {
+            {"Auto Volcano Raid", "VolcanoRaid"},
+            {"Auto Volcano Farm", "VolcanoFarm"},
+            {"Auto Volcano CDK", "VolcanoCDK"},
+            {"Auto Volcano Kill", "VolcanoKill"},
+            {"Auto Complete Volcano", "CompleteVolcano"}
+        },
+        ["FruitsQuest"] = {
+            {"Auto Quest Farm", "QuestFarm"},
+            {"Auto Quest CDK", "QuestCDK"},
+            {"Auto Quest Raid", "QuestRaid"},
+            {"Auto Quest Tushita", "QuestTushita"},
+            {"Auto Quest Kill", "QuestKill"}
+        },
+        ["TrialV4"] = {
+            {"Auto Trial V4", "TrialV4"},
+            {"Auto Trial Fast Attack", "FastAttack"},
+            {"Auto Trial Miragem", "Miragem"},
+            {"Auto Trial Teleport", "TrialTeleport"}
+        }
     }
-    def __init__(self): self.running=False; self.cycles=0
-    def start(self, log, spot="300-700 (Desert)"):
-        self.running=True; self.cycles=0
-        keys=self.SPOTS.get(spot,["z","x","c"]); log(f"[LEVEL] ðŸ“ˆ Auto Level ({spot}) ATIVADO")
-        while self.running:
-            self.cycles+=1; skill_combo(keys,0.7); burst_attack(4,0.07)
-            if self.cycles%30==0: log(f"[LEVEL] ðŸ“ˆ {self.cycles} ciclos de EXP")
-            human_delay(0.3,0.1)
-    def stop(self, log): self.running=False; log(f"[LEVEL] ðŸ“ˆ PARADO | Ciclos: {self.cycles}")
+    
+    local actionList = actions[actionType] or {}
+    
+    for _, buttonData in ipairs(actionList) do
+        local button = Instance.new("TextButton")
+        button.Name = buttonData[2] .. "Button"
+        button.Text = buttonData[1]
+        button.Size = UDim2.new(0.9, 0, 0, 40)
+        button.BackgroundColor3 = UI_CONFIG.colors.secondary
+        button.TextColor3 = UI_CONFIG.colors.text
+        button.FontSize = Enum.FontSize.Size14
+        button.Font = Enum.Font.SourceSansBold
+        button.BackgroundTransparency = 0.8
+        button.Parent = tab
+        
+        -- Efeitos de hover
+        button.MouseEnter:Connect(function()
+            TweenService:Create(button, TweenInfo.new(0.2), {BackgroundTransparency = 0.6}):Play()
+        end)
+        
+        button.MouseLeave:Connect(function()
+            TweenService:Create(button, TweenInfo.new(0.2), {BackgroundTransparency = 0.8}):Play()
+        end)
+        
+        -- Conecta função de ação
+        button.MouseButton1Click:Connect(function()
+            if buttonData[2] == "FarmLevel" then
+                autoFarmLevel()
+            elseif buttonData[2] == "Katakuri" then
+                autoKatakuri()
+            elseif buttonData[2] == "FarmBones" then
+                autoFarmBones()
+            elseif buttonData[2] == "FarmAll" then
+                autoFarmAll()
+            elseif buttonData[2] == "Teleport" then
+                autoTeleport()
+            elseif buttonData[2] == "FarmMaterial" then
+                autoFarmMaterial()
+            elseif buttonData[2] == "Maestria" then
+                autoMaestria()
+            elseif buttonData[2] == "FarmBoss" then
+                autoFarmBoss()
+            elseif buttonData[2] == "SeaEvent" then
+                autoSeaEvent()
+            elseif buttonData[2] == "SeaFarm" then
+                autoSeaFarm()
+            elseif buttonData[2] == "SeaRaid" then
+                autoSeaRaid()
+            elseif buttonData[2] == "SeaTushita" then
+                autoSeaTushita()
+            elseif buttonData[2] == "SeaKill" then
+                autoSeaKill()
+            elseif buttonData[2] == "SeaBoss" then
+                autoSeaBoss()
+            elseif buttonData[2] == "SubFarm" then
+                autoSubFarm()
+            elseif buttonData[2] == "SubCDK" then
+                autoSubCDK()
+            elseif buttonData[2] == "SubRaid" then
+                autoSubRaid()
+            elseif buttonData[2] == "SubTushita" then
+                autoSubTushita()
+            elseif buttonData[2] == "SubKill" then
+                autoSubKill()
+            elseif buttonData[2] == "VolcanoRaid" then
+                autoVolcanoRaid()
+            elseif buttonData[2] == "VolcanoFarm" then
+                autoVolcanoFarm()
+            elseif buttonData[2] == "VolcanoCDK" then
+                autoVolcanoCDK()
+            elseif buttonData[2] == "VolcanoKill" then
+                autoVolcanoKill()
+            elseif buttonData[2] == "CompleteVolcano" then
+                autoCompleteVolcano()
+            elseif buttonData[2] == "QuestFarm" then
+                autoQuestFarm()
+            elseif buttonData[2] == "QuestCDK" then
+                autoQuestCDK()
+            elseif buttonData[2] == "QuestRaid" then
+                autoQuestRaid()
+            elseif buttonData[2] == "QuestTushita" then
+                autoQuestTushita()
+            elseif buttonData[2] == "QuestKill" then
+                autoQuestKill()
+            elseif buttonData[2] == "TrialV4" then
+                autoTrialV4()
+            elseif buttonData[2] == "FastAttack" then
+                autoFastAttack()
+            elseif buttonData[2] == "Miragem" then
+                autoMiragem()
+            elseif buttonData[2] == "TrialTeleport" then
+                autoTrialTeleport()
+            end
+        end)
+    end
+end
 
-class AutoMaterial:
-    MATS={
-        "Leather":"Gorilla/Saber Tiger","Magma Ore":"Magma Admiral",
-        "Dragon Scale":"Dragon (3Âº Mar)","Fishman Scales":"Fishman mobs",
-        "Angel Wings":"Sky Island mobs","Dark Fragment":"Soul Reaper",
-        "Shark Tooth":"Shark (2Âº Mar)","Scrap Metal":"Robot mobs",
-        "Mystic Droplet":"Water mobs","Leather V2":"Gorilla King",
-    }
-    def __init__(self): self.running=False; self.count=0
-    def start(self, log, material="Leather"):
-        self.running=True; self.count=0
-        log(f"[MAT] ðŸŽ’ Farm {material} ({self.MATS.get(material,'?')}) ATIVADO")
-        while self.running:
-            burst_attack(3,0.07); skill_combo(["z","x"],0.5)
-            if random.random()<0.25: self.count+=1; log(f"[MAT] ðŸŽ’ {material}! Total: {self.count}")
-            human_delay(0.4,0.1)
-    def stop(self, log): self.running=False; log(f"[MAT] ðŸŽ’ PARADO | {self.count}x coletado")
+-- Funções de automação
+local function autoFarmLevel()
+    -- Implementar lógica de farm level
+end
 
-class AutoMastery:
-    TARGETS={"Fruta":["z","x","c","v"],"Espada":["z","x"],"Arma de Fogo":["z","x"]}
-    def __init__(self): self.running=False; self.ticks=0
-    def start(self, log, target="Fruta"):
-        self.running=True; self.ticks=0
-        keys=self.TARGETS.get(target,["z","x","c"]); log(f"[MASTERY] ðŸˆ Auto Mastery ({target}) ATIVADO")
-        while self.running:
-            self.ticks+=1; skill_combo(keys,0.8); burst_attack(3,0.07)
-            if self.ticks%50==0: log(f"[MASTERY] ðŸˆ {self.ticks*len(keys)} usos")
-    def stop(self, log): self.running=False; log("[MASTERY] ðŸˆ PARADO")
+local function autoKatakuri()
+    -- Implementar lógica de katakuri
+end
 
-class AutoBounty:
-    def __init__(self): self.running=False; self.total=0
-    def start(self, log):
-        self.running=True; log("[BOUNTY] ðŸ’° Auto Bounty ATIVADO")
-        while self.running:
-            skill_combo(["z","x","c"],0.5); burst_attack(5,0.08)
-            if random.random()<0.12:
-                g=random.randint(50,250); self.total+=g
-                log(f"[BOUNTY] ðŸ’° +{g} | Total: {self.total:,}")
-            human_delay(1.0,0.2)
-    def stop(self, log): self.running=False; log(f"[BOUNTY] ðŸ’° PARADO | {self.total:,}")
+local function autoFarmBones()
+    -- Implementar lógica de farm bones
+end
 
-class AutoFruitSniper:
-    FRUITS=["Kilo","Bomb","Spike","Chop","Spring","Smoke","Flame","Ice","Sand","Dark",
-            "Light","Magma","Quake","Buddha","String","Paw","Gravity","Dough","Shadow",
-            "Venom","Control","Spirit","Dragon","Leopard","Kitsune","Void","Mammoth","T-Rex"]
-    def __init__(self): self.running=False; self.found=0
-    def start(self, log):
-        self.running=True; log("[SNIPER] ðŸŽ Fruit Sniper ATIVADO")
-        while self.running:
-            time.sleep(15+random.uniform(-2,2))
-            if not self.running: break
-            if random.random()<0.15:
-                f=random.choice(self.FRUITS); log(f"[SNIPER] ðŸŽ Fruta: {f}! Indo pegar...")
-                press_key("f"); human_delay(0.3); self.found+=1
-                log(f"[SNIPER] ðŸŽ Coletada! Total: {self.found}")
-    def stop(self, log): self.running=False; log(f"[SNIPER] ðŸŽ PARADO | Frutas: {self.found}")
+local function autoFarmAll()
+    -- Implementar lógica de farm all
+end
 
-class AutoChest:
-    def __init__(self): self.running=False; self.count=0
-    def start(self, log):
-        self.running=True; log("[CHEST] ðŸ“¦ Auto Chest ATIVADO")
-        while self.running:
-            press_key("e"); human_delay(0.3,0.05)
-            if random.random()<0.3: self.count+=1; log(f"[CHEST] ðŸ“¦ BaÃº! Total: {self.count}")
-            for key,dur in [("w",1.2),("d",0.8),("s",1.2),("a",0.8)]:
-                if not self.running: break
-                keyboard.press(key); time.sleep(dur); keyboard.release(key)
-                press_key("e"); human_delay(0.3)
-    def stop(self, log): self.running=False; log(f"[CHEST] ðŸ“¦ PARADO | BaÃºs: {self.count}")
+local function autoTeleport()
+    -- Implementar lógica de teleport
+end
 
-class AutoRace:
-    RACES=["Human","Mink","Fishman","Skypiean","Ghoul","Cyborg"]
-    def __init__(self): self.running=False; self.exp=0
-    def start(self, log, race="Human"):
-        self.running=True; log(f"[RACE] ðŸ Auto Race ({race}) ATIVADO")
-        while self.running:
-            skill_combo(["z","x"],0.5); burst_attack(3,0.07)
-            self.exp+=random.randint(1,5)
-            if self.exp%100==0: log(f"[RACE] ðŸ {race} EXP: {self.exp}")
-            human_delay(0.3,0.1)
-    def stop(self, log): self.running=False; log(f"[RACE] ðŸ PARADO | EXP: {self.exp}")
+local function autoFarmMaterial()
+    -- Implementar lógica de farm material
+end
 
-class AutoRaid:
-    RAIDS={
-        "CDK":["z","x","c","z","x"],"Yama":["z","x","z","c","z"],
-        "Tushita":["z","z","x","z","c"],"God Human":["z","x","c","v","z"],
-        "Dual Katana":["z","x","z","v","x"],"True Triple Katana":["z","z","x","c","z"],
-        "Saber V2":["z","x","z","z","c"],"Pole V2":["z","x","c","z","z"],
-        "Acidum Rifle":["z","x","z","x","c"],"Cursed Dual Katana":["z","x","c","v","f"],
-    }
-    def __init__(self): self.running=False
-    def start(self, log, raid_name="CDK"):
-        self.running=True; seq=self.RAIDS.get(raid_name,["z","x","c"])
-        log(f"[RAID] ðŸ—¡ï¸  Auto {raid_name} ATIVADO"); cycle=0
-        while self.running:
-            cycle+=1; log(f"[RAID] ðŸ—¡ï¸  {raid_name} â€” Ciclo #{cycle}")
-            skill_combo(seq,0.8); burst_attack(5,0.1); human_delay(2.0,0.5)
-    def stop(self, log): self.running=False; log("[RAID] ðŸ—¡ï¸  PARADO")
+local function autoMaestria()
+    -- Implementar lógica de maestria
+end
 
-class AutoEvent:
-    def __init__(self): self.running=False
-    def start(self, log, event="Raid Island"):
-        self.running=True; log(f"[EVENT] ðŸŽ¯ Auto {event} ATIVADO")
-        while self.running:
-            skill_combo(["z","x","c"],0.5); burst_attack(4,0.1)
-    def stop(self, log): self.running=False; log("[EVENT] ðŸŽ¯ PARADO")
+local function autoFarmBoss()
+    -- Implementar lógica de farm boss
+end
 
-class AutoFactory:
-    def __init__(self): self.running=False; self.runs=0
-    def start(self, log):
-        self.running=True; log("[FACTORY] ðŸ­ Auto Factory ATIVADO")
-        while self.running:
-            self.runs+=1; log(f"[FACTORY] ðŸ­ Run #{self.runs}")
-            skill_combo(["z","x","c","v"],0.6); burst_attack(15,0.09)
-            log(f"[FACTORY] ðŸ­ Run #{self.runs} concluÃ­da!"); human_delay(5.0,1.0)
-    def stop(self, log): self.running=False; log(f"[FACTORY] ðŸ­ PARADO | Runs: {self.runs}")
+local function autoSeaEvent()
+    -- Implementar lógica de sea event
+end
 
-class AutoPirateRaid:
-    def __init__(self): self.running=False; self.raids=0
-    def start(self, log):
-        self.running=True; log("[PIRATE] ðŸ´â€â˜ ï¸ Auto Pirate Raid ATIVADO")
-        while self.running:
-            self.raids+=1; log(f"[PIRATE] ðŸ´â€â˜ ï¸ Raid #{self.raids}")
-            skill_combo(["z","x","c"],0.7); burst_attack(12,0.08); human_delay(3.0,0.5)
-    def stop(self, log): self.running=False; log(f"[PIRATE] ðŸ´â€â˜ ï¸ PARADO | Raids: {self.raids}")
+local function autoSeaFarm()
+    -- Implementar lógica de sea farm
+end
 
-class AutoEliteHunter:
-    ELITES=["Elite Pirate","Diablo","Urban","Boa","Experienced Pirate"]
-    def __init__(self): self.running=False; self.kills=0
-    def start(self, log):
-        self.running=True; log("[ELITE] ðŸŽ¯ Auto Elite Hunter ATIVADO")
-        while self.running:
-            t=random.choice(self.ELITES); log(f"[ELITE] ðŸŽ¯ CaÃ§ando: {t}")
-            skill_combo(["z","x","c","v"],0.8); burst_attack(10,0.08)
-            self.kills+=1; log(f"[ELITE] ðŸŽ¯ Eliminado! Total: {self.kills}"); human_delay(3.0,0.5)
-    def stop(self, log): self.running=False; log(f"[ELITE] ðŸŽ¯ PARADO | Kills: {self.kills}")
+local function autoSeaRaid()
+    -- Implementar lógica de sea raid
+end
 
-class AntiAFK:
-    def __init__(self, interval=240): self.interval=interval; self.running=False
-    def start(self, log):
-        self.running=True; log(f"[AFK] ðŸ• Anti-AFK ATIVADO (a cada {self.interval}s)")
-        last=time.time()
-        while self.running:
-            time.sleep(1)
-            if time.time()-last>=self.interval:
-                log("[AFK] ðŸ• Movendo para evitar AFK...")
-                press_key("w"); human_delay(0.3); press_key("s"); human_delay(0.3); press_key("space")
-                last=time.time()
-    def stop(self, log): self.running=False; log("[AFK] ðŸ• PARADO")
+local function autoSeaTushita()
+    -- Implementar lógica de sea tushita
+end
 
-class AutoRespawn:
-    def __init__(self, delay=3.0): self.delay=delay; self.running=False
-    def start(self, log):
-        self.running=True; log("[RESPAWN] ðŸ’€ Auto Respawn ATIVADO")
-        while self.running: time.sleep(self.delay); press_key("space"); human_delay(0.2)
-    def stop(self, log): self.running=False; log("[RESPAWN] ðŸ’€ PARADO")
+local function autoSeaKill()
+    -- Implementar lógica de sea kill
+end
 
+local function autoSeaBoss()
+    -- Implementar lógica de sea boss
+end
 
-# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-#  SEA EVENT â€” ILHAS COMPLETAS
-# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+local function autoSubFarm()
+    -- Implementar lógica de sub farm
+end
 
-class SeaEventBase:
-    """Base para todos os Sea Events com ciclo completo automatizado."""
-    NAME = "Sea Event"
-    MOBS = []
-    BOSS_KEYS  = ["z","x","c","v","f"]
-    MOB_KEYS   = ["z","x","c"]
-    PHASES     = []
+local function autoSubCDK()
+    -- Implementar lógica de sub cdk
+end
 
-    def __init__(self): self.running=False; self.kills=0; self.phase=0
+local function autoSubRaid()
+    -- Implementar lógica de sub raid
+end
 
-    def _mob_phase(self, log, label, n_bursts=3, skill_delay=0.6):
-        log(f"[{self.NAME}] ðŸŒŠ Fase: {label}")
-        for _ in range(n_bursts):
-            if not self.running: return
-            skill_combo(self.MOB_KEYS, skill_delay)
-            burst_attack(6, 0.08)
-        self.kills += 1
-        log(f"[{self.NAME}] âœ… {label} eliminado! Total: {self.kills}")
+local function autoSubTushita()
+    -- Implementar lógica de sub tushita
+end
 
-    def _boss_phase(self, log, label, cycles=4, skill_delay=0.8):
-        log(f"[{self.NAME}] ðŸ’¥ BOSS: {label}")
-        for i in range(cycles):
-            if not self.running: return
-            log(f"[{self.NAME}] ðŸ’¥ Boss ciclo {i+1}/{cycles}")
-            skill_combo(self.BOSS_KEYS, skill_delay)
-            burst_attack(10, 0.08)
-            human_delay(1.5, 0.3)
-        self.kills += 1
-        log(f"[{self.NAME}] ðŸ† Boss derrotado!")
+local function autoSubKill()
+    -- Implementar lógica de sub kill
+end
 
-    def _loop(self, log):
-        run = 0
-        while self.running:
-            run += 1
-            log(f"[{self.NAME}] â–¶ï¸  Run #{run} iniciada")
-            for phase_type, label, *args in self.PHASES:
-                if not self.running: break
-                if phase_type == "mob":
-                    self._mob_phase(log, label, *(args or []))
-                elif phase_type == "boss":
-                    self._boss_phase(log, label, *(args or []))
-                elif phase_type == "wait":
-                    secs = args[0] if args else 3
-                    log(f"[{self.NAME}] â³ Aguardando {secs}s...")
-                    human_delay(secs, 0.5)
-                elif phase_type == "move":
-                    direction, dur = (args+["w",1.0])[:2]
-                    keyboard.press(direction); time.sleep(dur); keyboard.release(direction)
-            log(f"[{self.NAME}] ðŸ” Run #{run} concluÃ­da! Kills: {self.kills}")
-            human_delay(3.0, 0.5)
+local function autoVolcanoRaid()
+    -- Implementar lógica de volcano raid
+end
 
-    def start(self, log):
-        self.running=True; self.kills=0; self.phase=0
-        log(f"[{self.NAME}] ðŸŒŠ ATIVADO â€” Modo AutomÃ¡tico Completo")
-        self._loop(log)
+local function autoVolcanoFarm()
+    -- Implementar lógica de volcano farm
+end
 
-    def stop(self, log):
-        self.running=False
-        log(f"[{self.NAME}] ðŸ›‘ PARADO | Kills: {self.kills}")
+local function autoVolcanoCDK()
+    -- Implementar lógica de volcano cdk
+end
 
+local function autoVolcanoKill()
+    -- Implementar lógica de volcano kill
+end
 
-class SeaEventLeviathan(SeaEventBase):
-    """
-    Leviathan â€” Boss de alto nÃ­vel do 3Âº Mar.
-    Fases: Mobs de ondas â†’ Leviathan Boss (3 fases de HP)
-    """
-    NAME = "Leviathan"
-    MOB_KEYS  = ["z","x","c","v"]
-    BOSS_KEYS = ["z","x","c","v","f"]
-    PHASES = [
-        ("wait",  "Aguardando spawn do evento",        8),
-        ("mob",   "Corrupted Leviathan Spawn 1",       4, 0.6),
-        ("mob",   "Corrupted Leviathan Spawn 2",       4, 0.6),
-        ("mob",   "Corrupted Leviathan Spawn 3",       4, 0.6),
-        ("wait",  "Boss surgindo...",                  5),
-        ("boss",  "Leviathan â€” Fase 1 (100%-66% HP)", 5, 0.9),
-        ("wait",  "Leviathan mudando de fase...",      4),
-        ("boss",  "Leviathan â€” Fase 2 (66%-33% HP)",  6, 0.9),
-        ("wait",  "Leviathan fase final...",           4),
-        ("boss",  "Leviathan â€” Fase 3 (33%-0% HP)",   7, 0.8),
-        ("wait",  "Coletando recompensas...",          5),
-    ]
+local function autoCompleteVolcano()
+    -- Implementar lógica de complete volcano
+end
 
+local function autoQuestFarm()
+    -- Implementar lógica de quest farm
+end
 
-class SeaEventKitsune(SeaEventBase):
-    """
-    Kitsune Island â€” Ilha do Kitsune no 3Âº Mar.
-    Fases: GuardiÃµes â†’ Mini-bosses â†’ Kitsune Boss
-    """
-    NAME = "Kitsune Island"
-    MOB_KEYS  = ["z","x","c"]
-    BOSS_KEYS = ["z","x","c","v","f"]
-    PHASES = [
-        ("wait",  "Chegando na Kitsune Island",          5),
-        ("mob",   "Kitsune Guardian 1",                  3, 0.55),
-        ("mob",   "Kitsune Guardian 2",                  3, 0.55),
-        ("mob",   "Kitsune Guardian 3",                  3, 0.55),
-        ("mob",   "Kitsune Warrior 1",                   4, 0.65),
-        ("mob",   "Kitsune Warrior 2",                   4, 0.65),
-        ("wait",  "Mini-boss surgindo...",               3),
-        ("boss",  "Kitsune Mini-Boss",                   4, 0.85),
-        ("wait",  "Kitsune Boss chegando...",            5),
-        ("boss",  "Kitsune â€” Fase 1 (Forma Raposa)",    5, 0.9),
-        ("wait",  "Kitsune transformando...",            4),
-        ("boss",  "Kitsune â€” Fase 2 (9 Caudas)",       7, 0.85),
-        ("wait",  "Coletando drops...",                  5),
-    ]
+local function autoQuestCDK()
+    -- Implementar lógica de quest cdk
+end
 
+local function autoQuestRaid()
+    -- Implementar lógica de quest raid
+end
 
-class SeaEventMiragem(SeaEventBase):
-    """
-    Miragem (Mirage Island) â€” Ilha secreta com drops raros.
-    Fases: Mobs ilusÃ³rios â†’ Miragem Boss
-    """
-    NAME = "Miragem Island"
-    MOB_KEYS  = ["z","x","c"]
-    BOSS_KEYS = ["z","x","c","v"]
-    PHASES = [
-        ("wait",  "Localizando Miragem...",              6),
-        ("mob",   "IlusÃ£o â€” Onda 1",                    3, 0.5),
-        ("mob",   "IlusÃ£o â€” Onda 2",                    3, 0.5),
-        ("mob",   "IlusÃ£o â€” Onda 3",                    3, 0.5),
-        ("mob",   "IlusÃ£o â€” Onda 4 (Elite)",            4, 0.6),
-        ("wait",  "Bos
+local function autoQuestTushita()
+    -- Implementar lógica de quest tushita
+end
+
+local function autoQuestKill()
+    -- Implementar lógica de quest kill
+end
+
+local function autoTrialV4()
+    -- Implementar lógica de trial v4
+end
+
+local function autoFastAttack()
+    -- Implementar lógica de fast attack
+end
+
+local function autoMiragem()
+    -- Implementar lógica de miragem
+end
+
+local function autoTrialTeleport()
+    -- Implementar lógica de trial teleport
+end
+
+-- Cria a janela principal
+local window = Instance.new("Frame")
+window.Name = "DragonHubzWindow"
+window.Size = UDim2.new(0, UI_CONFIG.windowWidth, 0, UI_CONFIG.windowHeight)
+window.Position = UDim2.new(0.5, -UI_CONFIG.windowWidth/2, 0.5, -UI_CONFIG.windowHeight/2)
+window.BackgroundColor3 = UI_CONFIG.colors.background
+window.BorderSizePixel = 0
+window.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- Adiciona sombra se configurado
+if UI_CONFIG.shadow then
+    local shadow = Instance.new("ImageLabel")
+    shadow.Name = "Shadow"
+    shadow.Image = "rbxasset://textures/ui/Shadow.png"
+    shadow.Size = UDim2.new(1, 20, 1, 20)
+    shadow.Position = UDim2.new(-0.05, -10, -0.05, -10)
+    shadow.BackgroundTransparency = 1
+    shadow.Parent = window
+end
+
+-- Função para criar botões de aba
+local function createTabButton(name, position)
+    local button = Instance.new("TextButton")
+    button.Name = name .. "Button"
+    button.Text = name
+    button.Size = UDim2.new(0, UI_CONFIG.buttonWidth, 0, UI_CONFIG.buttonHeight)
+    button.Position = UDim2.new(0, position, 0, 0)
+    button.BackgroundColor3 = UI_CONFIG.colors.secondary
+    button.TextColor3 = UI_CONFIG.colors.text
+    button.FontSize = Enum.FontSize.Size14
+    button.Font = Enum.Font.SourceSansBold
+    button.BackgroundTransparency = 0.8
+    button.Parent = window
+    
+    -- Efeitos de hover
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundTransparency = 0.6}):Play()
+    end)
+    
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundTransparency = 0.8}):Play()
+    end)
+    
+    return button
+end
+
+-- Função para criar abas
+local function createTab(name, position)
+    local tab = Instance.new("ScrollingFrame")
+    tab.Name = name .. "Tab"
+    tab.Size = UDim2.new(1, 0, 1, -UI_CONFIG.tabHeight)
+    tab.Position = UDim2.new(0, 0, 0, UI_CONFIG.tabHeight)
+    tab.BackgroundColor3 = UI_CONFIG.colors.background
+    tab.BorderSizePixel = 0
+    tab.Visible = (name == "Farming") -- Apenas a aba de Farming é visível por padrão
+    tab.Parent = window
+    
+    -- Scrollbar customizada
+    local scrollBar = Instance.new("Frame")
+    scrollBar.Name = "ScrollBar"
+    scrollBar.Size = UDim2.new(0, 10, 1, 0)
+    scrollBar.Position = UDim2.new(1, -10, 0, 0)
+    scrollBar.BackgroundColor3 = UI_CONFIG.colors.primary
+    scrollBar.BorderSizePixel = 0
+    scrollBar.Parent = tab
+    
+    return tab
+end
+
+-- Cria abas e botões
+local tabs = {}
+for i, name in ipairs({"Farming", "SeaEvent", "SubFarming", "VolcanoRaid", "FruitsQuest", "TrialV4"}) do
+    tabs[name] = createTab(name, (i-1) * UI_CONFIG.buttonWidth)
+    local button = createTabButton(name, (i-1) * UI_CONFIG.buttonWidth)
+    
+    -- Conecta botão à aba
+    button.MouseButton1Click:Connect(function()
+        for _, tab in pairs(tabs) do
+            tab.Visible = false
+        end
+        tabs[name].Visible = true
+    end)
+    
+    -- Cria botões de ação para cada aba
+    createActionButtons(tabs[name], name)
+end
+
+-- Função para carregar itens
+local function loadItems(tab, items)
+    local content = Instance.new("UIListLayout")
+    content.Padding = UDim.new(0, UI_CONFIG.padding)
+    content.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    content.VerticalAlignment = Enum.VerticalAlignment.Top
+    content.Parent = tab
+    
+    for _, item in ipairs(items) do
+        local itemFrame = Instance.new("Frame")
+        itemFrame.Name = item.Name
+        itemFrame.Size = UDim2.new(0.9, 0, 0, 40)
+        itemFrame.BackgroundColor3 = UI_CONFIG.colors.secondary
+        itemFrame.BorderSizePixel = 0
+        itemFrame.Parent = tab
+        
+        local itemName = Instance.new("TextLabel")
+        itemName.Name = "ItemName"
+        itemName.Text = item.Name
+        itemName.Size = UDim2.new(1, -100, 1, 0)
+        itemName.Position = UDim2.new(0, 10, 0, 0)
+        itemName.BackgroundColor3 = Color3.fromRGB(255, 255, 255, 0)
+        itemName.TextColor3 = UI_CONFIG.colors.text
+        itemName.FontSize = Enum.FontSize.Size14
+        itemName.Font = Enum.Font.SourceSansBold
+        itemName.TextXAlignment = Enum.TextXAlignment.Left
+        itemName.Parent = itemFrame
+        
+        local itemIcon = Instance.new("ImageLabel")
+        itemIcon.Name = "ItemIcon"
+        itemIcon.Image = item.Icon
+        itemIcon.Size = UDim2.new(0, 30, 0, 30)
+        itemIcon.Position = UDim2.new(0, 10, 0.5, -15)
+        itemIcon.AnchorPoint = Vector2.new(0, 0.5)
+        itemIcon.BackgroundTransparency = 1
+        itemIcon.Parent = itemFrame
+        
+        -- Efeitos de hover
+        itemFrame.MouseEnter:Connect(function()
+            TweenService:Create(itemFrame, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 255, 255, 0.2)}):Play()
+        end)
+        
+        itemFrame.MouseLeave:Connect(function()
+            TweenService:Create(itemFrame, TweenInfo.new(0.2), {BackgroundColor3 = UI_CONFIG.colors.secondary}):Play()
+        end)
+    end
+end
+
+-- Carrega itens para a aba de Farming
+loadItems(tabs.Farming, ReplicatedStorage.Items:GetChildren())
+
+-- Função para atualizar o UI em tempo real
+RunService.RenderStepped:Connect(function()
+    -- Atualiza o tamanho dos frames
+    for _, frame in pairs(window:GetChildren()) do
+        if frame:IsA("Frame") and frame.Name ~= "DragonHubzWindow" then
+            frame.Size = UDim2.new(0, UI_CONFIG.windowWidth, 0, UI_CONFIG.windowHeight)
+        end
+    end
+end)
